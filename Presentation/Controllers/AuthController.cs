@@ -2,19 +2,25 @@
 using Data.Entities;
 using Domain.Extensions;
 using Domain.Models;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.Models;
-using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
 
 namespace Presentation.Controllers;
 
-public class AuthController(IAuthService authService, UserManager<UserEntity> userManager, SignInManager<UserEntity> signInManager) : Controller
+public class AuthController(
+    IAuthService authService,
+    UserManager<UserEntity> userManager,
+    SignInManager<UserEntity> signInManager,
+    IAuthenticationSchemeProvider authenticationSchemes) : Controller
 {
     private readonly IAuthService _authService = authService;
     private readonly UserManager<UserEntity> _userManager = userManager;
     private readonly SignInManager<UserEntity> _signInManager = signInManager;
+    private readonly IAuthenticationSchemeProvider _authenticationSchemes = authenticationSchemes;
 
     // **************************************************************************************************************************
     [HttpGet("/auth/sign-in")]
@@ -89,8 +95,14 @@ public class AuthController(IAuthService authService, UserManager<UserEntity> us
     // Redirects the user to Google
     [HttpPost("/auth/external-login")]
     [ValidateAntiForgeryToken]
-    public IActionResult ExternalLogin(string provider, string? returnUrl = null)
+    public async Task<IActionResult> ExternalLogin(string? provider, string? returnUrl = null)
     {
+        if (provider != GoogleDefaults.AuthenticationScheme ||
+            await _authenticationSchemes.GetSchemeAsync(provider) == null)
+        {
+            return ExternalSignInError("Google sign-in is unavailable. You can still sign in with email and password.", returnUrl);
+        }
+
         var redirectUrl = Url.Action(nameof(ExternalSignInCallback), "Auth", new { returnUrl });
         var properties = _signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUrl);
         return Challenge(properties, provider);
@@ -101,15 +113,11 @@ public class AuthController(IAuthService authService, UserManager<UserEntity> us
     public async Task<IActionResult> ExternalSignInCallback(string? returnUrl = null, string? remoteError = null)
     {
         if (!string.IsNullOrEmpty(remoteError))
-        {
-            ModelState.AddModelError(string.Empty, $"Error from external provider: {remoteError}");
-            ViewBag.ReturnUrl = returnUrl ?? "/index";
-            return View("SignIn", new SignInViewModel());
-        }
+            return ExternalSignInError("Google sign-in did not complete. Please try again.", returnUrl);
 
         var info = await _signInManager.GetExternalLoginInfoAsync();
         if (info == null)
-            return RedirectToAction(nameof(SignIn), new { returnUrl });
+            return ExternalSignInError("Your Google sign-in session could not be found. Please try again.", returnUrl);
 
         var signInResult = await _signInManager.ExternalLoginSignInAsync(
             info.LoginProvider,
@@ -119,17 +127,16 @@ public class AuthController(IAuthService authService, UserManager<UserEntity> us
 
         if (signInResult.Succeeded)
         {
-            await SignInWithProfileClaimsAsync(info);
+            await ApplyGoogleProfilePictureAsync(info);
             return RedirectToLocal(returnUrl);
         }
 
+        if (signInResult.IsLockedOut || signInResult.IsNotAllowed || signInResult.RequiresTwoFactor)
+            return ExternalSignInError("This account cannot sign in with Google right now.", returnUrl);
+
         var email = info.Principal.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrWhiteSpace(email))
-        {
-            ModelState.AddModelError(string.Empty, "Google did not provide an email address for this account.");
-            ViewBag.ReturnUrl = returnUrl ?? "/index";
-            return View("SignIn", new SignInViewModel());
-        }
+            return ExternalSignInError("Google did not provide an email address for this account.", returnUrl);
 
         var user = await _userManager.FindByEmailAsync(email);
         if (user == null)
@@ -143,8 +150,7 @@ public class AuthController(IAuthService authService, UserManager<UserEntity> us
                 foreach (var error in identityResult.Errors)
                     ModelState.AddModelError(string.Empty, error.Description);
 
-                ViewBag.ReturnUrl = returnUrl ?? "/index";
-                return View("SignIn", new SignInViewModel());
+                return ExternalSignInError("Could not create your account from Google.", returnUrl);
             }
         }
 
@@ -154,30 +160,42 @@ public class AuthController(IAuthService authService, UserManager<UserEntity> us
             foreach (var error in linkResult.Errors)
                 ModelState.AddModelError(string.Empty, error.Description);
 
-            ViewBag.ReturnUrl = returnUrl ?? "/index";
-            return View("SignIn", new SignInViewModel());
+            return ExternalSignInError("Could not link your Google account.", returnUrl);
         }
 
-        await SignInWithProfileClaimsAsync(info, user);
+        // Linking does not issue a cookie. Sign in through Identity even when Google supplies no picture.
+        signInResult = await _signInManager.ExternalLoginSignInAsync(
+            info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+        if (!signInResult.Succeeded)
+            return ExternalSignInError("This account cannot sign in with Google right now.", returnUrl);
+
+        await ApplyGoogleProfilePictureAsync(info, user);
         return RedirectToLocal(returnUrl);
     }
 
     // **************************************************************************************************************************
-    private async Task SignInWithProfileClaimsAsync(ExternalLoginInfo info, UserEntity? user = null)
+    private IActionResult ExternalSignInError(string message, string? returnUrl)
     {
-        user ??= await _userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
-        if (user == null)
-            return;
+        ModelState.AddModelError(string.Empty, message);
+        ViewBag.ReturnUrl = returnUrl ?? "/index";
+        return View("Signin", new SignInViewModel());
+    }
 
+    // **************************************************************************************************************************
+    private async Task ApplyGoogleProfilePictureAsync(ExternalLoginInfo info, UserEntity? user = null)
+    {
         var picture = info.Principal.FindFirstValue("picture");
         if (string.IsNullOrWhiteSpace(picture))
             return;
 
-        await _signInManager.SignOutAsync();
+        user ??= await _userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+        if (user == null)
+            return;
+
         await _signInManager.SignInWithClaimsAsync(
             user,
             new AuthenticationProperties { IsPersistent = false },
-            [new Claim("image", picture)]);
+            [new Claim(ClaimTypes.AuthenticationMethod, info.LoginProvider), new Claim("image", picture)]);
     }
 
     // **************************************************************************************************************************
