@@ -6,11 +6,18 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Rewrite;
 using Microsoft.EntityFrameworkCore;
+using Presentation.DemoData;
 
-var builder = WebApplication.CreateBuilder(args);
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
+var seedDemo = args.FirstOrDefault() == "--seed-demo";
+if (seedDemo && args.Length != 2)
+    throw new ArgumentException("Usage: --seed-demo <directory containing events.json and community.json>");
+
+var builder = WebApplication.CreateBuilder(seedDemo ? [] : args);
 builder.Services.AddControllersWithViews();
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("SqlConnection")));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("SqlConnection")));
 builder.Services.AddIdentity<UserEntity, IdentityRole>(x =>
 {
     x.User.RequireUniqueEmail = true;
@@ -70,6 +77,17 @@ builder.Services.AddScoped<IEventItemService, EventItemService>();
 builder.Services.AddScoped<IEventTaskService, EventTaskService>();
 
 var app = builder.Build();
+
+// Import on demand without starting the web server or affecting normal startup.
+if (seedDemo)
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Demo data can only be imported in Development.");
+
+    await using var scope = app.Services.CreateAsyncScope();
+    await DemoDataSeeder.SeedAsync(scope.ServiceProvider, args[1]);
+    return;
+}
 
 // In Development, HTTP and HTTPS use different ports — forcing HTTPS drops the auth cookie.
 if (!app.Environment.IsDevelopment())

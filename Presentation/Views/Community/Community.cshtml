@@ -1,4 +1,4 @@
-﻿@model EventsViewModel
+﻿@model string[]
 @{
     ViewData["Title"] = "Community";
     Layout = "_PortalLayout";
@@ -12,50 +12,26 @@
 </div>
 
 <section class="page-section">
-    <!-- List of users -->
-    <ul class="page-items-list community" data-community-users></ul>
-    <div class="empty-state-card community" data-community-empty hidden>No people yet.</div>
-
-    <!-- Member card -->
-    <template id="member-card-template">
-        <li class="member-item">
-            <article class="card member-card">
-                <div class="card-body">
-                    <!-- Member card Avatar + name -->
-                    <div class="member-card-row">
-                        <span class="member-avatar" aria-hidden="true">AA</span>
-                        <div class="member-card-content">
-                            <div class="member-card-title-row">
-                                <h3 class="member-card-title">Name</h3>
-                                <button type="button"
-                                        class="member-card-remove"
-                                        aria-label="Remove from Community list">
-                                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                            <!-- Member card common events -->
-                            <div class="member-shared" aria-label="Shared items">
-                                <span class="member-shared-item">
-                                    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                                    <span class="member-shared-text">Event name</span>
-                                </span>
-                            </div>
+    @if (Model.Length == 0)
+    {
+        <p class="empty-state-card community">No people yet.</p>
+    }
+    else
+    {
+        <ul class="page-items-list community">
+            @foreach (var name in Model)
+            {
+                var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Take(2).Select(part => char.ToUpperInvariant(part[0])));
+                <li class="member-item">
+                    <article class="card member-card">
+                        <div class="card-body member-card-row">
+                            <span class="member-avatar" aria-hidden="true">@initials</span>
+                            <h2 class="member-card-title">@name</h2>
                         </div>
-                    </div>
-                </div>
-
-                <div class="card-footer"></div>
-            </article>
-        </li>
-    </template>
-
-    <!-- One shared chip row (event) -->
-    <template id="member-shared-row-template">
-        <span class="member-shared-item">
-            <i class="member-shared-kind-icon fa-regular fa-calendar" aria-hidden="true"></i>
-            <span class="member-shared-text"></span>
-        </span>
-    </template>
+                    </article>
+                </li>
+            }
+        </ul>
+    }
 </section>
-
-<partial name="~/Views/Shared/Partials/CommunityPartials/_CommunityRemoveMemberDialog.cshtml" />

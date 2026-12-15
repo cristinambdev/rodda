@@ -25,6 +25,18 @@ The HTTPS profile serves the app at `https://localhost:7021`. Create an account 
 
 You can also configure the connection in an ignored local `Presentation/appsettings.json` file using [the example settings](Presentation/dummy.appsettings.json) as a template. The app reads `ConnectionStrings:SqlConnection`; the `dummy.*` files aren’t loaded directly.
 
+### Load the local demo
+
+From the repository root, configure the local connection as above, then run:
+
+```powershell
+dotnet run --project Presentation --launch-profile https -- --seed-demo (Resolve-Path .\demodata).Path
+```
+
+The command applies migrations, imports `demodata/events.json` and `demodata/community.json`, and exits without starting the web server. The first run prints a generated password for `demo@rodda.example`. Sign in with that account to see the private demo events and the demo Community list. Re-running the import skips existing events and keeps the existing password.
+
+The import places upcoming events on successive days starting tomorrow so they show up on Home. Past dates stay as supplied. Counts in the prototype that have no matching guest, item, or task records are not imported as invented entries.
+
 ### Optional: Google sign-in
 
 Set `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` in the environment that runs the app. In Google Cloud, use an OAuth client of type **Web application** and register `https://localhost:7021/signin-google` as an authorized redirect URI. For another environment, register its exact public origin plus `/signin-google`.

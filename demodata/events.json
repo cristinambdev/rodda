@@ -1,0 +1,430 @@
+[
+  {
+    "id": "tacos-night",
+    "title": "Tacos Evening",
+    "listTitle": "Tacos Night",
+    "creator": "Sarah",
+    "createdAtIso": "2026-04-20T12:00:00.000Z",
+    "hero": "images/tacos.jpg",
+    "listDateTime": "Sun, Jun 21 · 5:00 PM",
+    "homeListDateTime": "Sun, Jun 21 · 17:00",
+    "listLocation": "Skolmatsal",
+    "dateLine": "SUNDAY 21 JUNE 2026",
+    "time": "17.00",
+    "eventDateIso": "2026-06-21",
+    "eventTime24": "17:00",
+    "locationName": "SCHOOL MATSAL",
+    "locationAddress": "Skolvägen 21, Skee",
+    "timeScope": "upcoming",
+    "uncategorized": false,
+    "home": true,
+    "homeAttendance": "10 people attending",
+    "homeTasksLabel": "5 open tasks",
+    "homeFooterSolo": false,
+    "paymentMethod": "Swish",
+    "paymentNumber": "0785673456",
+    "paymentName": "Sarah",
+    "amountKr": "50",
+    "description": "Let's enjoy a fun evening of Tacos and games!",
+    "chatMessages": [
+      {
+        "author": "Sarah",
+        "text": "Hi, I will be there a bit late",
+        "time": "22:54"
+      },
+      {
+        "author": "You",
+        "text": "No worries! We normally are late anyway. Come when you can",
+        "time": "22:55",
+        "fromMe": true
+      }
+    ],
+    "guests": [
+      "Sarah +1",
+      "Anna +3",
+      "Petter +2",
+      "Jonas"
+    ],
+    "joined": 10,
+    "items": 5,
+    "tasks": 5,
+    "itemsTasksEnabled": true,
+    "allowGuestBringItems": true,
+    "allowGuestTasks": false,
+    "bringItems": [
+      {
+        "title": "TORTILLAS",
+        "amount": "OPTIONAL AMOUNT",
+        "tags": [{ "text": "PERSON 1", "tone": "muted" }],
+        "signup": "available"
+      },
+      {
+        "title": "GURKA",
+        "amount": "2 ITEMS",
+        "tags": [{ "text": "Anna", "tone": "dark" }],
+        "signup": "disabled"
+      },
+      {
+        "title": "MEAT",
+        "amount": "5 KG",
+        "tags": [
+          { "text": "Petter", "tone": "dark" },
+          { "text": "You", "tone": "you" },
+          { "text": "PERSON 3", "tone": "muted" }
+        ],
+        "signup": "available",
+        "trash": true,
+        "addedByMe": false
+      },
+      {
+        "title": "CHEESE",
+        "amount": "1 BAG",
+        "tags": [{ "text": "You", "tone": "you" }],
+        "trash": true,
+        "signup": "hidden",
+        "addedByMe": true
+      },
+      {
+        "title": "FRUIT",
+        "amount": "OPTIONAL AMOUNT",
+        "tags": [
+          { "text": "PERSON 1", "tone": "muted" },
+          { "text": "PERSON 2", "tone": "muted" },
+          { "text": "PERSON 3", "tone": "muted" }
+        ],
+        "signup": "available"
+      }
+    ],
+    "myEventsRole": "Co-owner",
+    "organizerViewer": {
+      "name": "You",
+      "bringing": "MEAT; CHEESE",
+      "extraGuests": 2
+    },
+    "organizerGuests": [
+      { "name": "Anna", "bringing": "GURKA" },
+      { "name": "Petter", "bringing": "MEAT" },
+      { "name": "PERSON 1", "bringing": "TORTILLAS; FRUIT" },
+      { "name": "PERSON 2", "bringing": "FRUIT" },
+      { "name": "PERSON 3", "bringing": "MEAT; FRUIT" }
+    ],
+    "organizerTasks": [
+      { "task": "FOOD SET UP", "assignee": "You" },
+      { "task": "COOK", "assignee": "Anna" },
+      { "task": "FOOD SET UP", "assignee": "Petter" },
+      { "task": "FOOD SET UP", "assignee": "PERSON 3" },
+      { "task": "PICK UP TABLES", "assignee": "PERSON 1" },
+      { "task": "CLEAN AFTER", "assignee": "PERSON 1" },
+      { "task": "CLEAN AFTER", "assignee": "PERSON 2" },
+      { "task": "CLEAN AFTER", "assignee": "PERSON 3" }
+    ],
+    "guestTasks": [
+      {
+        "title": "PICK UP TABLES",
+        "amount": "",
+        "taskTime": "16.30",
+        "taskLocation": "School Storage Room",
+        "tags": [{ "text": "PERSON 1", "tone": "muted" }],
+        "signup": "available"
+      },
+      {
+        "title": "COOK",
+        "amount": "",
+        "taskTime": "16.00",
+        "taskLocation": "School Kitchen",
+        "tags": [{ "text": "Anna", "tone": "dark" }],
+        "signup": "disabled"
+      },
+      {
+        "title": "FOOD SET UP",
+        "amount": "",
+        "tags": [
+          { "text": "Petter", "tone": "dark" },
+          { "text": "You", "tone": "you" },
+          { "text": "PERSON 3", "tone": "muted" }
+        ],
+        "signup": "available",
+        "trash": true,
+        "addedByMe": false
+      },
+      {
+        "title": "ORGANIZE GAMES",
+        "amount": "",
+        "tags": [{ "text": "EVERYONE", "tone": "dark" }],
+        "signup": "hidden"
+      },
+      {
+        "title": "CLEAN AFTER",
+        "amount": "",
+        "taskTime": "19.00",
+        "taskLocation": "School Dining Area",
+        "tags": [
+          { "text": "PERSON 1", "tone": "muted" },
+          { "text": "PERSON 2", "tone": "muted" },
+          { "text": "PERSON 3", "tone": "muted" }
+        ],
+        "signup": "available"
+      }
+    ]
+  },
+  {
+    "id": "sommaravslutning",
+    "title": "Sommaravslutning",
+    "creator": "Maria",
+    "createdAtIso": "2026-04-15T09:30:00.000Z",
+    "hero": "../images/school_avslutning.jpg",
+    "listDateTime": "Fri, Jun 12 · 12:00",
+    "homeListDateTime": "Fri, Jun 12 · 12:00",
+    "listLocation": "Skolgården",
+    "dateLine": "FRIDAY 12 JUNE 2026",
+    "time": "12.00",
+    "locationName": "SKOLGÅRDEN",
+    "locationAddress": "Outdoor area, school grounds",
+    "timeScope": "upcoming",
+    "uncategorized": false,
+    "home": true,
+    "joinEnabled": false,
+    "homeAttendance": "No one yet",
+    "homeTasksLabel": null,
+    "homeFooterSolo": true,
+    "paymentMethod": null,
+    "paymentNumber": null,
+    "paymentName": null,
+    "amountKr": null,
+    "description": "Summer closing celebration on the schoolyard.",
+    "joined": 0,
+    "items": 3,
+    "tasks": 2,
+    "itemsTasksEnabled": true,
+    "allowGuestBringItems": true,
+    "allowGuestTasks": true,
+    "bringItems": [
+      {
+        "title": "FRUIT BOXES",
+        "amount": "20 PCS",
+        "tags": [
+          { "text": "PERSON 1", "tone": "muted" },
+          { "text": "PERSON 2", "tone": "muted" }
+        ],
+        "signup": "available"
+      },
+      {
+        "title": "CUPS",
+        "amount": "30 PCS",
+        "tags": [{ "text": "PERSON 1", "tone": "muted" }],
+        "signup": "hidden",
+        "trash": true,
+        "addedByMe": true
+      },
+      {
+        "title": "DRINKS",
+        "amount": "2 LARGE",
+        "tags": [
+          { "text": "PERSON 1", "tone": "muted" },
+          { "text": "PERSON 2", "tone": "muted" }
+        ],
+        "signup": "available"
+      }
+    ],
+    "guestTasks": [
+      {
+        "title": "SET UP CHARIS",
+        "amount": "3 PERSONS",
+        "taskTime": "10.45",
+        "taskLocation": "Schoolyard",
+        "tags": [
+          { "text": "PERSON 1", "tone": "muted" },
+          { "text": "PERSON 2", "tone": "muted" },
+          { "text": "PERSON 3", "tone": "muted" }
+        ],
+        "signup": "hidden",
+        "trash": true,
+        "addedByMe": true
+      },
+      {
+        "title": "CLEAN AFTER EVENT",
+        "amount": "3 PERSONS",
+        "taskTime": "13.30",
+        "taskLocation": "Schoolyard",
+        "tags": [
+          { "text": "PERSON 1", "tone": "muted" },
+          { "text": "PERSON 2", "tone": "muted" },
+          { "text": "PERSON 3", "tone": "muted" }
+        ],
+        "signup": "available"
+      }
+    ]
+  },
+  {
+    "id": "valentines",
+    "title": "Valentines Day!",
+    "creator": "Sarah",
+    "createdAtIso": "2026-02-01T18:15:00.000Z",
+    "hero": "../images/valentines_day.jpg",
+    "listDateTime": "Sat, Feb 14 · 5:30 PM",
+    "listLocation": "Radius Gallery · Santa Cruz, CA",
+    "dateLine": "SATURDAY 14 FEBRUARY 2026",
+    "time": "17.30",
+    "locationName": "RADIUS GALLERY",
+    "locationAddress": "Santa Cruz, CA",
+    "timeScope": "past",
+    "uncategorized": true,
+    "home": false,
+    "paymentMethod": null,
+    "paymentNumber": null,
+    "paymentName": null,
+    "amountKr": null,
+    "description": "Celebrate with friends — snacks, music, and good company.",
+    "joined": 24,
+    "items": 3,
+    "tasks": 2
+  },
+  {
+    "id": "coffee-fika",
+    "title": "Coffee Fika",
+    "listTitle": "Coffee Fika",
+    "creator": "Lina",
+    "createdAtIso": "2026-05-06T10:00:00.000Z",
+    "hero": "",
+    "listDateTime": "Tue, May 19 · 6:00 PM",
+    "homeListDateTime": "Tue, May 19 · 18:00",
+    "listLocation": "Classroom",
+    "dateLine": "TUESDAY 19 MAY 2026",
+    "time": "18.00",
+    "eventDateIso": "2026-05-19",
+    "eventTime24": "18:00",
+    "locationName": "CLASSROOM",
+    "locationAddress": "School",
+    "timeScope": "upcoming",
+    "uncategorized": true,
+    "home": false,
+    "paymentMethod": null,
+    "paymentNumber": null,
+    "paymentName": null,
+    "amountKr": null,
+    "description": "Bring something small for a casual fika.",
+    "joined": 0,
+    "items": 3,
+    "tasks": 1,
+    "itemsTasksEnabled": true,
+    "allowGuestBringItems": false,
+    "allowGuestTasks": false,
+    "bringItems": [
+      {
+        "title": "COFFEE",
+        "amount": "",
+        "tags": [{ "text": "PERSON 1", "tone": "muted" }],
+        "signup": "available",
+        "addedByMe": false
+      },
+      {
+        "title": "MILK",
+        "amount": "",
+        "tags": [{ "text": "PERSON 2", "tone": "muted" }],
+        "signup": "available",
+        "addedByMe": false
+      },
+      {
+        "title": "COOKIES",
+        "amount": "",
+        "tags": [{ "text": "PERSON 3", "tone": "muted" }],
+        "signup": "available",
+        "addedByMe": false
+      }
+    ],
+    "guestTasks": [
+      {
+        "title": "CLEAN AFTER",
+        "amount": "",
+        "taskTime": "",
+        "taskLocation": "",
+        "tags": [{ "text": "PERSON 1", "tone": "muted" }],
+        "signup": "available",
+        "addedByMe": false
+      }
+    ],
+    "myEventsRole": "Member"
+  },
+  {
+    "id": "100-days-celebration",
+    "title": "100 days celebration",
+    "creator": "FK Teachers",
+    "createdAtIso": "2026-01-20T08:00:00.000Z",
+    "hero": "../images/school_avslutning.jpg",
+    "listDateTime": "Thu, May 5, 2026 · 12:30 PM",
+    "listLocation": "FK klassrum",
+    "dateLine": "THURSDAY 5 FEBRUARY 2026",
+    "time": "12.30",
+    "locationName": "FK KLASSRUM",
+    "locationAddress": "Preschool wing",
+    "timeScope": "past",
+    "uncategorized": false,
+    "home": false,
+    "paymentMethod": null,
+    "paymentNumber": null,
+    "paymentName": null,
+    "amountKr": null,
+    "description": "Marking 100 days of school with the FK class.",
+    "joined": 18,
+    "items": 2,
+    "tasks": 1
+  },
+  {
+    "id": "board-games-night",
+    "title": "Board Games Night",
+    "creator": "Erik",
+    "createdAtIso": "2026-03-10T17:45:00.000Z",
+    "hero": "../images/board_games.jpg",
+    "listDateTime": "Thu, Apr 23, 2026 · 6:00 PM",
+    "homeListDateTime": "Thu, Apr 23 · 18:00",
+    "listLocation": "Classroom FK",
+    "dateLine": "THURSDAY 23 APRIL 2026",
+    "time": "18.00",
+    "locationName": "CLASSROOM FK",
+    "locationAddress": "Building B, room 12",
+    "timeScope": "past",
+    "uncategorized": false,
+    "home": false,
+    "eventDateIso": "2026-04-23",
+    "eventTime24": "18:00",
+    "paymentMethod": null,
+    "paymentNumber": null,
+    "paymentName": null,
+    "amountKr": null,
+    "description": "Bring your favourite games or try something new from the shelf.",
+    "joined": 8,
+    "items": 6,
+    "tasks": 4
+  },
+  {
+    "id": "grandmas-birthday",
+    "title": "Grandma's Birthday",
+    "creator": "You",
+    "createdAtIso": "2026-03-05T14:20:00.000Z",
+    "hero": "../images/birthday.jpg",
+    "listDateTime": "Sun, Jun 28, 2026 · 2:00 PM",
+    "homeListDateTime": "Sun, June 28 · 14:00",
+    "listLocation": "Grandma's House",
+    "dateLine": "SUNDAY 28 JUNE 2026",
+    "time": "14.00",
+    "locationName": "GRANDMA'S HOUSE",
+    "locationAddress": "Family Street 12",
+    "timeScope": "upcoming",
+    "uncategorized": false,
+    "home": true,
+    "joinEnabled": true,
+    "homeAttendance": "No one yet",
+    "homeTasksLabel": null,
+    "homeFooterSolo": true,
+    "eventDateIso": "2026-06-28",
+    "eventTime24": "14:00",
+    "paymentMethod": null,
+    "paymentNumber": null,
+    "paymentName": null,
+    "amountKr": null,
+    "description": "Family celebration for grandma with cake and gifts.",
+    "joined": 0,
+    "items": 2,
+    "tasks": 1
+  }
+]

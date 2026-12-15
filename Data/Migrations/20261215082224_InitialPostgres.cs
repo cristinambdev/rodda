@@ -1,12 +1,13 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InitClean : Migration
+    public partial class InitialPostgres : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,10 +16,10 @@ namespace Data.Migrations
                 name: "AspNetRoles",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    NormalizedName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    NormalizedName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    ConcurrencyStamp = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -29,24 +30,25 @@ namespace Data.Migrations
                 name: "AspNetUsers",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    DisplayName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    NormalizedUserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    NormalizedEmail = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    EmailConfirmed = table.Column<bool>(type: "bit", nullable: false),
-                    PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    SecurityStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    PhoneNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    PhoneNumberConfirmed = table.Column<bool>(type: "bit", nullable: false),
-                    TwoFactorEnabled = table.Column<bool>(type: "bit", nullable: false),
-                    LockoutEnd = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
-                    LockoutEnabled = table.Column<bool>(type: "bit", nullable: false),
-                    AccessFailedCount = table.Column<int>(type: "int", nullable: false)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    DisplayName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    ProfileImageUrl = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    UserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    NormalizedUserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    NormalizedEmail = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    EmailConfirmed = table.Column<bool>(type: "boolean", nullable: false),
+                    PasswordHash = table.Column<string>(type: "text", nullable: true),
+                    SecurityStamp = table.Column<string>(type: "text", nullable: true),
+                    ConcurrencyStamp = table.Column<string>(type: "text", nullable: true),
+                    PhoneNumber = table.Column<string>(type: "text", nullable: true),
+                    PhoneNumberConfirmed = table.Column<bool>(type: "boolean", nullable: false),
+                    TwoFactorEnabled = table.Column<bool>(type: "boolean", nullable: false),
+                    LockoutEnd = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    LockoutEnabled = table.Column<bool>(type: "boolean", nullable: false),
+                    AccessFailedCount = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -57,11 +59,11 @@ namespace Data.Migrations
                 name: "AspNetRoleClaims",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    RoleId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    ClaimType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ClaimValue = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    RoleId = table.Column<string>(type: "text", nullable: false),
+                    ClaimType = table.Column<string>(type: "text", nullable: true),
+                    ClaimValue = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -78,11 +80,11 @@ namespace Data.Migrations
                 name: "AspNetUserClaims",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    ClaimType = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ClaimValue = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UserId = table.Column<string>(type: "text", nullable: false),
+                    ClaimType = table.Column<string>(type: "text", nullable: true),
+                    ClaimValue = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -99,10 +101,10 @@ namespace Data.Migrations
                 name: "AspNetUserLogins",
                 columns: table => new
                 {
-                    LoginProvider = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    ProviderKey = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    ProviderDisplayName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    LoginProvider = table.Column<string>(type: "text", nullable: false),
+                    ProviderKey = table.Column<string>(type: "text", nullable: false),
+                    ProviderDisplayName = table.Column<string>(type: "text", nullable: true),
+                    UserId = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -119,8 +121,8 @@ namespace Data.Migrations
                 name: "AspNetUserRoles",
                 columns: table => new
                 {
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    RoleId = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    UserId = table.Column<string>(type: "text", nullable: false),
+                    RoleId = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -143,10 +145,10 @@ namespace Data.Migrations
                 name: "AspNetUserTokens",
                 columns: table => new
                 {
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    LoginProvider = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Value = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    UserId = table.Column<string>(type: "text", nullable: false),
+                    LoginProvider = table.Column<string>(type: "text", nullable: false),
+                    Name = table.Column<string>(type: "text", nullable: false),
+                    Value = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -163,33 +165,34 @@ namespace Data.Migrations
                 name: "Events",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    Title = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
-                    Slug = table.Column<string>(type: "nvarchar(160)", maxLength: 160, nullable: true),
-                    CoverImageUrl = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(max)", maxLength: 8000, nullable: true),
-                    StartAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
-                    EndAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
-                    Timezone = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    LocationName = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
-                    LocationStreet = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    LocationPostcode = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
-                    LocationCity = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
-                    LocationCountry = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    JoinMode = table.Column<int>(type: "int", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    ChatEnabled = table.Column<bool>(type: "bit", nullable: false),
-                    ItemsTasksEnabled = table.Column<bool>(type: "bit", nullable: true),
-                    AllowGuestBringItems = table.Column<bool>(type: "bit", nullable: true),
-                    AllowGuestTasks = table.Column<bool>(type: "bit", nullable: true),
-                    PaymentMethod = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
-                    PaymentNumber = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
-                    PaymentName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    PaymentAmount = table.Column<decimal>(type: "decimal(10,2)", nullable: true),
-                    PaymentComment = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    CreatedByUserId = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    Title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    Slug = table.Column<string>(type: "character varying(160)", maxLength: 160, nullable: true),
+                    CoverImageUrl = table.Column<string>(type: "character varying(2048)", maxLength: 2048, nullable: true),
+                    Description = table.Column<string>(type: "character varying(8000)", maxLength: 8000, nullable: true),
+                    StartAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    EndAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    Timezone = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    LocationName = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
+                    LocationStreet = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    LocationPostcode = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
+                    LocationCity = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
+                    LocationCountry = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Visibility = table.Column<int>(type: "integer", nullable: false),
+                    JoinMode = table.Column<int>(type: "integer", nullable: false),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    ChatEnabled = table.Column<bool>(type: "boolean", nullable: false),
+                    ItemsTasksEnabled = table.Column<bool>(type: "boolean", nullable: true),
+                    AllowGuestBringItems = table.Column<bool>(type: "boolean", nullable: true),
+                    AllowGuestTasks = table.Column<bool>(type: "boolean", nullable: true),
+                    PaymentMethod = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
+                    PaymentNumber = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
+                    PaymentName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    PaymentAmount = table.Column<decimal>(type: "numeric(10,2)", nullable: true),
+                    PaymentComment = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    CreatedByUserId = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -206,13 +209,14 @@ namespace Data.Migrations
                 name: "EventAttendances",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    EventId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Status = table.Column<int>(type: "int", nullable: false),
-                    GuestCount = table.Column<int>(type: "int", nullable: false),
-                    RespondedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UserEntityId = table.Column<string>(type: "nvarchar(450)", nullable: true)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    EventId = table.Column<string>(type: "text", nullable: false),
+                    UserId = table.Column<string>(type: "text", nullable: false),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    GuestCount = table.Column<int>(type: "integer", nullable: false),
+                    RespondedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    HiddenFromList = table.Column<bool>(type: "boolean", nullable: false),
+                    UserEntityId = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -240,13 +244,13 @@ namespace Data.Migrations
                 name: "EventChatMessages",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EventId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    AuthorUserId = table.Column<string>(type: "nvarchar(450)", nullable: true),
-                    AuthorDisplay = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Body = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    EventId = table.Column<string>(type: "text", nullable: false),
+                    AuthorUserId = table.Column<string>(type: "text", nullable: true),
+                    AuthorDisplay = table.Column<string>(type: "text", nullable: true),
+                    Body = table.Column<string>(type: "text", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -268,19 +272,21 @@ namespace Data.Migrations
                 name: "EventItems",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EventId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
-                    Amount = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    SortOrder = table.Column<int>(type: "int", nullable: false),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    SignupMode = table.Column<int>(type: "int", nullable: false),
-                    OwnerTitle = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
-                    OwnerAmount = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    OwnerSignupMode = table.Column<int>(type: "int", nullable: false),
-                    CreatedByUserId = table.Column<string>(type: "nvarchar(450)", nullable: true)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    EventId = table.Column<string>(type: "text", nullable: false),
+                    Title = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    Amount = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    PeopleNeeded = table.Column<int>(type: "integer", nullable: false),
+                    SignupMode = table.Column<int>(type: "integer", nullable: false),
+                    OriginalTitle = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    OriginalAmount = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    OriginalPeopleNeeded = table.Column<int>(type: "integer", nullable: false),
+                    OriginalSignupMode = table.Column<int>(type: "integer", nullable: false),
+                    SortOrder = table.Column<int>(type: "integer", nullable: false),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
+                    CreatedByUserId = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -302,12 +308,13 @@ namespace Data.Migrations
                 name: "EventRoles",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    EventId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Role = table.Column<int>(type: "int", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UserEntityId = table.Column<string>(type: "nvarchar(450)", nullable: true)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    EventId = table.Column<string>(type: "text", nullable: false),
+                    UserId = table.Column<string>(type: "text", nullable: false),
+                    Role = table.Column<int>(type: "integer", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    HiddenFromList = table.Column<bool>(type: "boolean", nullable: false),
+                    UserEntityId = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -332,24 +339,50 @@ namespace Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "EventShareLinks",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    EventId = table.Column<string>(type: "text", nullable: false),
+                    Token = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    IsRevoked = table.Column<bool>(type: "boolean", nullable: false),
+                    CreatedByUserId = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EventShareLinks", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EventShareLinks_Events_EventId",
+                        column: x => x.EventId,
+                        principalTable: "Events",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "EventTasks",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EventId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
-                    TaskTime = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
-                    TaskLocation = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    SortOrder = table.Column<int>(type: "int", nullable: false),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    SignupMode = table.Column<int>(type: "int", nullable: false),
-                    OwnerTitle = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: false),
-                    OwnerTaskTime = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: true),
-                    OwnerTaskLocation = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    OwnerSignupMode = table.Column<int>(type: "int", nullable: false),
-                    CreatedByUserId = table.Column<string>(type: "nvarchar(450)", nullable: true)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    EventId = table.Column<string>(type: "text", nullable: false),
+                    Title = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    ScheduledAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    TaskTime = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
+                    TaskLocation = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    PeopleNeeded = table.Column<int>(type: "integer", nullable: false),
+                    SignupMode = table.Column<int>(type: "integer", nullable: false),
+                    OriginalTitle = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    OriginalScheduledAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    OriginalTaskTime = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: true),
+                    OriginalTaskLocation = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    OriginalPeopleNeeded = table.Column<int>(type: "integer", nullable: false),
+                    OriginalSignupMode = table.Column<int>(type: "integer", nullable: false),
+                    SortOrder = table.Column<int>(type: "integer", nullable: false),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false),
+                    CreatedByUserId = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -371,18 +404,24 @@ namespace Data.Migrations
                 name: "EventItemAssignments",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    ItemId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    AssigneeType = table.Column<int>(type: "int", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: true),
-                    PlaceholderLabel = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
-                    Status = table.Column<int>(type: "int", nullable: false)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    ItemId = table.Column<string>(type: "text", nullable: false),
+                    AssigneeType = table.Column<int>(type: "integer", nullable: false),
+                    UserId = table.Column<string>(type: "text", nullable: true),
+                    PlaceholderLabel = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    UserEntityId = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_EventItemAssignments", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EventItemAssignments_AspNetUsers_UserEntityId",
+                        column: x => x.UserEntityId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_EventItemAssignments_AspNetUsers_UserId",
                         column: x => x.UserId,
@@ -400,26 +439,32 @@ namespace Data.Migrations
                 name: "EventTaskAssignments",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    TaskId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    AssigneeType = table.Column<int>(type: "int", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: true),
-                    PlaceholderLabel = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Status = table.Column<int>(type: "int", nullable: false)
+                    Id = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp without time zone", nullable: true),
+                    EventTaskId = table.Column<string>(type: "text", nullable: false),
+                    AssigneeType = table.Column<int>(type: "integer", nullable: false),
+                    UserId = table.Column<string>(type: "text", nullable: true),
+                    PlaceholderLabel = table.Column<string>(type: "text", nullable: true),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    UserEntityId = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_EventTaskAssignments", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EventTaskAssignments_AspNetUsers_UserEntityId",
+                        column: x => x.UserEntityId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_EventTaskAssignments_AspNetUsers_UserId",
                         column: x => x.UserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id");
                     table.ForeignKey(
-                        name: "FK_EventTaskAssignments_EventTasks_TaskId",
-                        column: x => x.TaskId,
+                        name: "FK_EventTaskAssignments_EventTasks_EventTaskId",
+                        column: x => x.EventTaskId,
                         principalTable: "EventTasks",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -434,8 +479,7 @@ namespace Data.Migrations
                 name: "RoleNameIndex",
                 table: "AspNetRoles",
                 column: "NormalizedName",
-                unique: true,
-                filter: "[NormalizedName] IS NOT NULL");
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetUserClaims_UserId",
@@ -461,8 +505,7 @@ namespace Data.Migrations
                 name: "UserNameIndex",
                 table: "AspNetUsers",
                 column: "NormalizedUserName",
-                unique: true,
-                filter: "[NormalizedUserName] IS NOT NULL");
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_EventAttendances_EventId",
@@ -493,6 +536,11 @@ namespace Data.Migrations
                 name: "IX_EventItemAssignments_ItemId",
                 table: "EventItemAssignments",
                 column: "ItemId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EventItemAssignments_UserEntityId",
+                table: "EventItemAssignments",
+                column: "UserEntityId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_EventItemAssignments_UserId",
@@ -533,13 +581,28 @@ namespace Data.Migrations
                 name: "IX_Events_Slug",
                 table: "Events",
                 column: "Slug",
-                unique: true,
-                filter: "[Slug] IS NOT NULL");
+                unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_EventTaskAssignments_TaskId",
+                name: "IX_EventShareLinks_EventId",
+                table: "EventShareLinks",
+                column: "EventId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EventShareLinks_Token",
+                table: "EventShareLinks",
+                column: "Token",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EventTaskAssignments_EventTaskId",
                 table: "EventTaskAssignments",
-                column: "TaskId");
+                column: "EventTaskId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EventTaskAssignments_UserEntityId",
+                table: "EventTaskAssignments",
+                column: "UserEntityId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_EventTaskAssignments_UserId",
@@ -586,6 +649,9 @@ namespace Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "EventRoles");
+
+            migrationBuilder.DropTable(
+                name: "EventShareLinks");
 
             migrationBuilder.DropTable(
                 name: "EventTaskAssignments");
