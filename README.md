@@ -2,40 +2,54 @@
 
 Rodda is a web app for organizing private events. Hosts can invite guests with a share link, manage attendance and co-hosts, and coordinate items to bring and tasks to do. Guests can track their events and commitments on the home page and use the event chat when it’s enabled.
 
-Rodda uses ASP.NET Core MVC and Razor on .NET 10, with ASP.NET Core Identity for accounts and Entity Framework Core with SQL Server for storage.
+Rodda uses ASP.NET Core MVC and Razor on .NET 10, with ASP.NET Core Identity for accounts and Entity Framework Core with PostgreSQL for storage.
 
 ## Run locally
 
-You’ll need the .NET 10 SDK and a SQL Server instance. The PowerShell example below uses SQL Server LocalDB on Windows; substitute your own development connection string if you use another instance.
+You’ll need the .NET 10 SDK and a PostgreSQL instance (local PostgreSQL or a cloud database such as Neon). Run the following PowerShell commands from the repository root.
 
-From the repository root:
+### 1. Configure the database
+
+This example uses a local PostgreSQL instance. Substitute your own development connection string (such as your Neon connection string with `;SSL Mode=Require`) if you use a hosted database.
 
 ```powershell
-$env:ConnectionStrings__SqlConnection = 'Server=(localdb)\MSSQLLocalDB;Database=Rodda;Integrated Security=True;TrustServerCertificate=True'
-dotnet restore BackOffice.sln
-dotnet tool install --global dotnet-ef --version 10.0.7
-dotnet ef database update --project Data --startup-project Presentation
-dotnet dev-certs https --trust
-dotnet run --project Presentation --launch-profile https
+$env:ConnectionStrings__SqlConnection = 'Host=localhost;Port=5432;Database=Rodda;Username=postgres;Password=your_password'
 ```
 
-Skip the tool installation if you already have `dotnet-ef` 10.0.7. The migration command applies the schema to the database named in your connection string. A new database starts without sample events.
+Keep using the same terminal for the remaining commands. To save the connection between sessions, set `ConnectionStrings:SqlConnection` in an ignored local `Presentation/appsettings.Development.json` file using [the example settings](Presentation/dummy.appsettings.json) as a template. The app does not load the `dummy.*` files directly.
 
-The HTTPS profile serves the app at `https://localhost:7021`. Create an account with email and password, then create an event from **My Events**.
+### 2. Prepare the database
 
-You can also configure the connection in an ignored local `Presentation/appsettings.json` file using [the example settings](Presentation/dummy.appsettings.json) as a template. The app reads `ConnectionStrings:SqlConnection`; the `dummy.*` files aren’t loaded directly.
+If your database is already set up with the data you want, skip to step 3. Otherwise, choose one of the following options.
 
-### Load the local demo
-
-From the repository root, configure the local connection as above, then run:
+**Load the local demo:**
 
 ```powershell
 dotnet run --project Presentation --launch-profile https -- --seed-demo (Resolve-Path .\demodata).Path
 ```
 
-The command applies migrations, imports `demodata/events.json` and `demodata/community.json`, and exits without starting the web server. The first run prints a generated password for `demo@rodda.example`. Sign in with that account to see the private demo events and the demo Community list. Re-running the import skips existing events and keeps the existing password.
+The command applies migrations, imports [`demodata/events.json`](demodata/events.json) and [`demodata/community.json`](demodata/community.json), and exits without starting the web server. The first run prints a generated password for `demo@rodda.example`. Save it for sign-in; rerunning the import skips existing events and does not print or change the password.
 
-The import places upcoming events on successive days starting tomorrow so they show up on Home. Past dates stay as supplied. Counts in the prototype that have no matching guest, item, or task records are not imported as invented entries.
+The import schedules upcoming demo events on successive days starting tomorrow and keeps the original dates for past events. It imports the supplied guest, item, and task records; summary counts alone do not create extra records. The app reads the imported records from SQL Server, not from the JSON files.
+
+**Start without demo data:**
+
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.7
+dotnet ef database update --project Data --startup-project Presentation -- --environment Development
+```
+
+Skip the tool installation if you already have `dotnet-ef` 10.0.7. The migration sets up the schema without importing demo records.
+
+### 3. Start the app and open it in your browser
+
+```powershell
+dotnet run --project Presentation --launch-profile https
+```
+
+Leave the terminal running and open [https://localhost:7021](https://localhost:7021) in your browser. If you loaded the demo, sign in as `demo@rodda.example` with the generated password. Otherwise, create an account with email and password, then create an event from **My Events**.
+
+If the browser warns about the local HTTPS certificate, run `dotnet dev-certs https --trust` in another terminal, then reload the page. Press `Ctrl+C` in the app terminal when you want to stop the server.
 
 ### Optional: Google sign-in
 
