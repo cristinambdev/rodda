@@ -104,6 +104,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapGet("/health", () => Results.Ok("ok")).AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
