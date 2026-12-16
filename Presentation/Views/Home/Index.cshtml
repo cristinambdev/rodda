@@ -37,16 +37,15 @@
     </div>
 </section>
 
-@* Calendar Highlights — uncomment block below when mini-calendar JS is wired in BackOffice *@
 <section class="home-section" aria-labelledby="calendar-heading">
     <h2 class="section-header" id="calendar-heading">Calendar Highlights</h2>
-    <div class="calendar-mini">
+    <div class="calendar-mini" data-home-calendar>
         <div class="calendar-mini-month-row">
-            <button type="button" class="calendar-mini-month-nav" aria-label="Previous month">
+            <button type="button" class="calendar-mini-month-nav" aria-label="Previous month" data-calendar-step="-1">
                 <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
             </button>
-            <p class="calendar-mini-month"></p>
-            <button type="button" class="calendar-mini-month-nav" aria-label="Next month">
+            <p class="calendar-mini-month" aria-live="polite"></p>
+            <button type="button" class="calendar-mini-month-nav" aria-label="Next month" data-calendar-step="1">
                 <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             </button>
         </div>
@@ -57,10 +56,12 @@
     </div>
 </section>
 
-
-<section class="home-section" aria-labelledby="today-heading">
-    <h4 class="section-subhead" id="today-heading">Today, <span class="home-section-subhead-date">@todayDateLabel</span></h4>
-    <p class="empty-state-card">No events today.</p>
+<section class="home-section" aria-labelledby="calendar-day-heading" data-calendar-agenda>
+    <h3 class="section-subhead" id="calendar-day-heading" aria-live="polite">
+        <span data-calendar-day-prefix>Today, </span><span class="home-section-subhead-date" data-calendar-day-date>@todayDateLabel</span>
+    </h3>
+    <p class="empty-state-card" role="status" data-calendar-day-status>No events today.</p>
+    <ul class="home-today-events-list" data-home-today-events hidden></ul>
 </section>
 <!-- Upcoming Events -->
 <section class="home-section" aria-labelledby="upcoming-heading">
@@ -80,5 +81,6 @@
 
 @section Scripts {
     <script src="~/js/events-portal.js" asp-append-version="true"></script>
+    <script src="~/js/home-calendar.js" asp-append-version="true"></script>
     <script src="~/js/home-index.js" asp-append-version="true"></script>
 }

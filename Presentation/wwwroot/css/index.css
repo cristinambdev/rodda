@@ -94,10 +94,21 @@
   aspect-ratio: 1;
   max-height: 2.6rem;
   margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
   font-size: .75rem;
   font-weight: var(--font-weight-semibold);
   color: var(--gray-800);
   border-radius: 50%;
+}
+
+.calendar-mini-day:focus-visible
+{
+  outline: 2px solid var(--green-primary-low-profile);
+  outline-offset: 2px;
 }
 
 .calendar-mini-day-empty
@@ -117,12 +128,16 @@
 .calendar-mini-star
 {
   position: absolute;
-  bottom: .2rem;
-  right:1.2rem;
-  top: auto;
-  font-size: .5rem;
-  color: var(--yellow-semilight);
+  bottom: .15rem;
+  right: .15rem;
+  font-size: .6rem;
+  color: var(--gray-800);
   line-height: 1;
+}
+
+.calendar-mini-day.selected .calendar-mini-star
+{
+  color: var(--yellow-semilight);
 }
 
 /* To-dos — server-rendered list; range links use full page navigation (no JS) */
@@ -616,13 +631,6 @@
   {
     max-height: 1.9rem;
     font-size: .68rem;
-  }
-
-  .calendar-mini-star
-  {
-    right: .36em;
-    bottom: .16em;
-    font-size: 1rem;
   }
 }
 
