@@ -101,6 +101,43 @@ public class SettingsController( IUserService userService, SignInManager<Data.En
 
     // **************************************************************************************************************************
     [HttpPost]
+    [Route("/settings/password")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(
+        [FromForm] string? currentPassword,
+        [FromForm] string? newPassword,
+        [FromForm] string? confirmPassword)
+    {
+        var users = _signInManager.UserManager;
+        var user = await users.GetUserAsync(User);
+        if (user is null)
+            return Unauthorized();
+
+        if (!await users.HasPasswordAsync(user))
+            return BadRequest(new { succeeded = false, errorMessage = "This account has no Rodda password to change. Continue signing in with Google." });
+
+        if (string.IsNullOrEmpty(currentPassword) || string.IsNullOrEmpty(newPassword) || string.IsNullOrEmpty(confirmPassword))
+            return BadRequest(new { succeeded = false, errorMessage = "Enter your current password, new password, and confirmation." });
+
+        if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
+            return BadRequest(new { succeeded = false, errorMessage = "The new passwords do not match." });
+
+        // A password change must verify the old credential; the profile update's reset path does not.
+        var result = await users.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!result.Succeeded)
+            return BadRequest(new
+            {
+                succeeded = false,
+                errorMessage = string.Join(" ", result.Errors.Select(error => error.Description)),
+            });
+
+        // Identity rotates the security stamp on change; renew the cookie for this session only.
+        await _signInManager.RefreshSignInAsync(user);
+        return Json(new { succeeded = true });
+    }
+
+    // **************************************************************************************************************************
+    [HttpPost]
     [Route("/settings/delete-account")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAccount()

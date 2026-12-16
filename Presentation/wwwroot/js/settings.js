@@ -2,6 +2,7 @@
 // settings.js — Settings page (`Settings/Index.cshtml`)
 // *************************************************************************************************
 // - Profile form posts to `SettingsController.UpdateProfile` (name, email, avatar, clear).
+// - Password changes use their own form so profile saves never handle credentials.
 // - The account deletion dialog confirms a native form submission to `SettingsController.DeleteAccount`.
 // - Other sections remain UI-only until their endpoints exist.
 // - Uses `PortalUi.getAntiForgeryToken` from `site.js` when the form token is absent.
@@ -68,15 +69,18 @@ function setDialogFeedback(el, message, tone) {
 // Page bootstrap
 // *************************************************************************************************
 // Entry point for the settings view; each helper no-ops when its target markup is missing.
-// @returns {void}
+/** @returns {void} */
 function initSettingsPage() {
   initSettingsProfileForm();
+  initSettingsPasswordForm();
   initSettingsFormGuards();
   initSettingsAvatarPreview();
   initSettingsLanguagePicker();
   initSettingsPasswordToggles();
   initSettingsDeleteAccountDialog();
 }
+
+/********************************************************************************/
 
 // *************************************************************************************************
 // Profile form (persisted)
@@ -178,30 +182,73 @@ function initSettingsProfileForm() {
 }
 
 // *************************************************************************************************
-// Form guards (notifications / account — not wired yet)
+// Password change
 // *************************************************************************************************
 
-// @returns {void}
-function initSettingsFormGuards() {
-  document
-    .querySelectorAll("[data-settings-notifications-form], [data-settings-account-form]")
-    .forEach((form) => {
-      if (!(form instanceof HTMLFormElement)) return;
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-      });
-    });
+// Submit through the form so keyboard and pointer users share the same validation and feedback.
+/** @returns {void} */
+function initSettingsPasswordForm() {
+  const form = document.querySelector("[data-settings-password-form]");
+  if (!(form instanceof HTMLFormElement)) return;
 
-  const passwordSubmit = document.querySelector(".settings-password-submit");
-  passwordSubmit?.addEventListener("click", (e) => {
-    e.preventDefault();
-    const feedback = document.querySelector("[data-settings-password-feedback]");
-    setDialogFeedback(
-      /** @type {HTMLElement | null} */ (feedback),
-      "Password change is not connected yet.",
-      null
-    );
-  });
+  const feedback = /** @type {HTMLElement | null} */ (form.querySelector("[data-settings-password-feedback]"));
+  const saveButton = form.querySelector(".settings-password-submit");
+  if (!(saveButton instanceof HTMLButtonElement)) return;
+
+  // Only clear credentials after the server confirms the change; every result must allow a retry.
+  /**
+   * @param {SubmitEvent} event
+   * @returns {Promise<void>}
+   */
+  async function submitPasswordChange(event) {
+    event.preventDefault();
+    if (saveButton.disabled) return;
+
+    setDialogFeedback(feedback, "", null);
+    saveButton.disabled = true;
+    try {
+      const { ok, data } = await postSettingsForm(form.action, new FormData(form));
+      if (!ok || data.succeeded !== true) {
+        const message = typeof data.errorMessage === "string" ? data.errorMessage : "Could not change your password.";
+        setDialogFeedback(feedback, message, "error");
+        return;
+      }
+
+      form.reset();
+      setDialogFeedback(feedback, "Password changed.", "ok");
+    } catch {
+      setDialogFeedback(feedback, "Could not reach the server. Please try again.", "error");
+    } finally {
+      saveButton.disabled = false;
+    }
+  }
+
+  /********************************************************************************/
+
+  form.addEventListener("submit", submitPasswordChange);
+}
+
+/********************************************************************************/
+
+// *************************************************************************************************
+// Form guards (notifications — not wired yet)
+// *************************************************************************************************
+
+// Keep the placeholder notifications form from navigating until it has a save endpoint.
+/** @returns {void} */
+function initSettingsFormGuards() {
+  const form = document.querySelector("[data-settings-notifications-form]");
+  if (form instanceof HTMLFormElement) form.addEventListener("submit", preventPlaceholderSubmit);
+}
+
+/********************************************************************************/
+// Only UI-only forms use this guard; password and profile submit handlers call their own endpoints.
+/**
+ * @param {SubmitEvent} event
+ * @returns {void}
+ */
+function preventPlaceholderSubmit(event) {
+  event.preventDefault();
 }
 
 // *************************************************************************************************

@@ -623,7 +623,12 @@
 
     &[data-settings-feedback-tone="ok"]
     {
-      color: var(--green-dark);
+      padding: .65rem .85rem;
+      border-radius: var(--radius-sm);
+      background: var(--green-mint);
+      color: var(--green-mint-dark);
+      font-size: .9rem;
+      font-weight: var(--font-weight-bold);
     }
   }
 

@@ -200,15 +200,7 @@
         </ul>
     </form>
 
-    <form
-        class="settings-section"
-        id="settings-account-form"
-        data-settings-account-form
-        method="post"
-        novalidate
-        aria-labelledby="settings-account-heading"
-    >
-        @Html.AntiForgeryToken()
+    <section class="settings-section" aria-labelledby="settings-account-heading">
         <input type="hidden" name="language" id="settings-language-input" value="@Model.Language" />
         <h2 class="settings-section-title" id="settings-account-heading">ACCOUNT &amp; SECURITY</h2>
 
@@ -255,7 +247,31 @@
                             <i class="fa-solid fa-chevron-down"></i>
                         </span>
                     </summary>
-                    <div class="settings-disclosure-body settings-password-form" data-settings-password-form>
+                    <form class="settings-disclosure-body settings-password-form"
+                          data-settings-password-form asp-action="ChangePassword" method="post"
+                          aria-describedby="settings-password-help">
+                        <p class="settings-toggle-sub" id="settings-password-help">
+                            If you only sign in with Google, you don’t have a Rodda password to change.
+                        </p>
+                        <div class="form-group">
+                            <label class="visually-hidden" for="settings-current-password">Current password</label>
+                            <div class="form-input-field">
+                                <span class="form-input-field-icon" aria-hidden="true">
+                                    <i class="fa-solid fa-lock"></i>
+                                </span>
+                                <input
+                                    id="settings-current-password"
+                                    name="currentPassword"
+                                    type="password"
+                                    autocomplete="current-password"
+                                    placeholder="Enter current password"
+                                    required
+                                />
+                                <button type="button" class="form-input-field-toggle" data-password-toggle aria-controls="settings-current-password" aria-label="Show password">
+                                    <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
                         <div class="form-group">
                             <label class="visually-hidden" for="settings-new-password">New password</label>
                             <div class="form-input-field">
@@ -268,6 +284,7 @@
                                     type="password"
                                     autocomplete="new-password"
                                     placeholder="Enter new password"
+                                    required
                                 />
                                 <button type="button" class="form-input-field-toggle" data-password-toggle aria-controls="settings-new-password" aria-label="Show password">
                                     <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
@@ -286,6 +303,7 @@
                                     type="password"
                                     autocomplete="new-password"
                                     placeholder="Confirm new password"
+                                    required
                                 />
                                 <button type="button" class="form-input-field-toggle" data-password-toggle aria-controls="settings-confirm-password" aria-label="Show password">
                                     <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
@@ -294,7 +312,7 @@
                         </div>
                         <p class="settings-password-feedback" data-settings-password-feedback aria-live="polite" hidden></p>
                         <button type="submit" class="btn btn-primary settings-password-submit">Save password</button>
-                    </div>
+                    </form>
                 </details>
             </li>
 
@@ -346,7 +364,7 @@
                 </details>
             </li>
         </ul>
-    </form>
+    </section>
 
     <section class="settings-section settings-section-danger" aria-labelledby="settings-danger-heading">
         <h2 class="visually-hidden" id="settings-danger-heading">Danger zone</h2>
