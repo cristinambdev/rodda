@@ -30,7 +30,7 @@ If your database is already set up with the data you want, skip to step 3. Other
 dotnet run --project Presentation --launch-profile https -- --seed-demo (Resolve-Path .\demodata).Path
 ```
 
-The command applies migrations, imports [`demodata/events.json`](demodata/events.json) and [`demodata/community.json`](demodata/community.json), and exits without starting the web server. The first run prints a generated password for `demo@rodda.example`. Save it for sign-in; rerunning the import skips existing events and does not print or change the password.
+The command applies migrations, imports [`demodata/events.json`](demodata/events.json) and [`demodata/community.json`](demodata/community.json), and exits without starting the web server. If `demo@rodda.example` already exists, the import uses that account and leaves its password unchanged. Otherwise, it creates the account and prints a generated password; save it for sign-in. Rerunning the import skips existing events.
 
 The import schedules upcoming demo events on successive days starting tomorrow and keeps the original dates for past events. It imports the supplied guest, item, and task records; summary counts alone do not create extra records. The app reads the imported records from PostgreSQL, not from the JSON files.
 
@@ -49,7 +49,7 @@ Skip the tool installation if you already have `dotnet-ef` 10.0.7. The migration
 dotnet run --project Presentation --launch-profile https
 ```
 
-Leave the terminal running and open [https://localhost:7021](https://localhost:7021) in your browser. If you loaded the demo, sign in as `demo@rodda.example` with the generated password. Otherwise, create an account with email and password, then create an event from **My Events**.
+Leave the terminal running and open [https://localhost:7021](https://localhost:7021) in your browser. If you loaded the demo, sign in with the demo account's existing or generated password. Otherwise, create an account with email and password, then create an event from **My Events**.
 
 If the browser warns about the local HTTPS certificate, run `dotnet dev-certs https --trust` in another terminal, then reload the page. Press `Ctrl+C` in the app terminal when you want to stop the server.
 

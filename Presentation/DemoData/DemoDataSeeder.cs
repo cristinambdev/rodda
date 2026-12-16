@@ -5,6 +5,7 @@
 
 using System.Data;
 using System.Globalization;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -25,6 +26,8 @@ internal static class DemoDataSeeder
     internal const string ViewerId = "rodda-demo-viewer";
     internal const string ContactPrefix = "rodda-demo-contact-";
     private const string ViewerEmail = "demo@rodda.example";
+    private const string ViewerClaimType = "rodda:demo-viewer";
+    private const string ViewerClaimValue = "true";
     private const string EventTimezone = "Europe/Stockholm";
     private static readonly JsonSerializerOptions FixtureOptions = new(JsonSerializerDefaults.Web);
 
@@ -52,12 +55,28 @@ internal static class DemoDataSeeder
         // ****************************************************************************************
         // Demo sign-in and community contacts
         // ****************************************************************************************
-        // Only the demo viewer can sign in. Existing demo accounts and edited events are left alone.
+        // Keep a pre-existing demo login and its password; the persisted marker survives email changes.
+        var viewer = await identities.FindByIdAsync(ViewerId);
+        if (viewer is null)
+        {
+            var adoptedId = await GetAdoptedViewerIds(db).SingleOrDefaultAsync();
+            if (adoptedId is not null)
+                viewer = await identities.FindByIdAsync(adoptedId);
+            else if (await identities.FindByEmailAsync(ViewerEmail) is { } existingViewer)
+            {
+                var result = await identities.AddClaimAsync(existingViewer, new Claim(ViewerClaimType, ViewerClaimValue));
+                if (!result.Succeeded)
+                    throw new InvalidOperationException($"Could not reuse the demo account: {string.Join("; ", result.Errors.Select(error => error.Description))}");
+                viewer = existingViewer;
+            }
+        }
+
+        var viewerId = viewer?.Id ?? ViewerId;
         string? password = null;
-        if (await identities.FindByIdAsync(ViewerId) is null)
+        if (viewer is null)
         {
             password = $"{Convert.ToHexString(RandomNumberGenerator.GetBytes(12))}a1";
-            await CreateUserAsync(identities, ViewerId, "Demo User", ViewerEmail, password);
+            await CreateUserAsync(identities, viewerId, "Demo User", ViewerEmail, password);
         }
 
         foreach (var contact in contacts)
@@ -70,7 +89,7 @@ internal static class DemoDataSeeder
         var eventIds = sources.Select(source => StableId("event", source.Fixture.Id)).ToArray();
         var existingEvents = await db.Events.Where(eventEntity => eventIds.Contains(eventEntity.Id))
             .Select(eventEntity => eventEntity.Id).ToListAsync();
-        var people = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["You"] = ViewerId };
+        var people = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["You"] = viewerId };
         var added = 0;
         foreach (var (fixture, date) in sources)
         {
@@ -116,8 +135,8 @@ internal static class DemoDataSeeder
 
             // Ownership and attendance drive access to private events through Rodda's normal workflow.
             eventEntity.Roles.Add(new EventRoleEntity { Role = EventRoleType.Owner, UserId = ownerId, CreatedAt = eventEntity.CreatedAt });
-            if (ownerId != ViewerId && fixture.MyEventsRole == "Co-owner")
-                eventEntity.Roles.Add(new EventRoleEntity { Role = EventRoleType.CoOwner, UserId = ViewerId, CreatedAt = eventEntity.CreatedAt });
+            if (ownerId != viewerId && fixture.MyEventsRole == "Co-owner")
+                eventEntity.Roles.Add(new EventRoleEntity { Role = EventRoleType.CoOwner, UserId = viewerId, CreatedAt = eventEntity.CreatedAt });
 
             foreach (var guest in fixture.Guests ?? [])
             {
@@ -132,11 +151,11 @@ internal static class DemoDataSeeder
             }
 
             // Pending attendance gives the viewer access to other private events without inventing RSVPs.
-            if (!eventEntity.Roles.Any(role => role.UserId == ViewerId) &&
-                !eventEntity.Attendances.Any(attendance => attendance.UserId == ViewerId))
+            if (!eventEntity.Roles.Any(role => role.UserId == viewerId) &&
+                !eventEntity.Attendances.Any(attendance => attendance.UserId == viewerId))
                 eventEntity.Attendances.Add(new EventAttendanceEntity
                 {
-                    UserId = ViewerId, Status = AttendanceStatus.Pending, RespondedAt = eventEntity.CreatedAt,
+                    UserId = viewerId, Status = AttendanceStatus.Pending, RespondedAt = eventEntity.CreatedAt,
                 });
 
             // Contributions keep their original values so the usual unclaim workflow can restore them.
@@ -150,7 +169,7 @@ internal static class DemoDataSeeder
                     Amount = EmptyToNull(row.Amount), OriginalAmount = EmptyToNull(row.Amount),
                     PeopleNeeded = slots.Count, OriginalPeopleNeeded = slots.Count,
                     SignupMode = mode, OriginalSignupMode = mode,
-                    CreatedByUserId = row.AddedByMe ? ViewerId : ownerId,
+                    CreatedByUserId = row.AddedByMe ? viewerId : ownerId,
                     CreatedAt = eventEntity.CreatedAt, SortOrder = eventEntity.Items.Count,
                 };
                 foreach (var slot in slots)
@@ -175,7 +194,7 @@ internal static class DemoDataSeeder
                     TaskLocation = location, OriginalTaskLocation = location,
                     PeopleNeeded = slots.Count, OriginalPeopleNeeded = slots.Count,
                     SignupMode = mode, OriginalSignupMode = mode,
-                    CreatedByUserId = row.AddedByMe ? ViewerId : ownerId,
+                    CreatedByUserId = row.AddedByMe ? viewerId : ownerId,
                     CreatedAt = eventEntity.CreatedAt, SortOrder = eventEntity.Tasks.Count,
                 };
                 foreach (var slot in slots)
@@ -203,10 +222,11 @@ internal static class DemoDataSeeder
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         Console.WriteLine($"Demo data ready: {added} events added, {existingEvents.Count} already present, {contacts.Length} community contacts.");
+        var signInEmail = viewer?.Email ?? ViewerEmail;
         if (password is not null)
-            Console.WriteLine($"Demo sign-in: {ViewerEmail} / {password}");
+            Console.WriteLine($"Demo sign-in: {signInEmail} / {password}");
         else
-            Console.WriteLine($"Demo sign-in: {ViewerEmail} (password unchanged).");
+            Console.WriteLine($"Demo sign-in: {signInEmail} (password unchanged).");
 
         // ****************************************************************************************
         // Resolve people and signup slots within this import
@@ -245,6 +265,11 @@ internal static class DemoDataSeeder
     // ********************************************************************************************
     // Identity and fixture helpers
     // ********************************************************************************************
+    // Read the stored marker so the adopted login works without refreshing its sign-in cookie.
+    internal static IQueryable<string> GetAdoptedViewerIds(AppDbContext db) =>
+        db.UserClaims.Where(claim => claim.ClaimType == ViewerClaimType && claim.ClaimValue == ViewerClaimValue)
+            .Select(claim => claim.UserId);
+
     // Use Identity APIs so accounts get the same normalization and password hashing as regular sign-ups.
     private static async Task CreateUserAsync(
         UserManager<UserEntity> identities, string userId, string name, string? email = null, string? password = null)

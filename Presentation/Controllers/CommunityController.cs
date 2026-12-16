@@ -15,7 +15,10 @@ public class CommunityController(AppDbContext db) : Controller
     public async Task<IActionResult> Community(CancellationToken cancellationToken)
     {
         ViewData["ActiveNav"] = "community";
-        string[] names = User.GetUserId() == DemoDataSeeder.ViewerId
+        var userId = User.GetUserId();
+        var isDemoViewer = userId == DemoDataSeeder.ViewerId
+            || (userId is not null && await DemoDataSeeder.GetAdoptedViewerIds(db).AnyAsync(id => id == userId, cancellationToken));
+        string[] names = isDemoViewer
             ? await db.Users
                 .Where(u => u.Id.StartsWith(DemoDataSeeder.ContactPrefix))
                 .OrderBy(u => u.DisplayName)
