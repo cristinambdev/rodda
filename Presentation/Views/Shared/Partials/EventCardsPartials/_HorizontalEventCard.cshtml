@@ -27,6 +27,7 @@
         : role?.Role == EventRoleType.CoOwner ? "Co-owner"
         : null;
     var myAttendance = Model.Attendances.FirstOrDefault(a => a.UserId == userId && !a.HiddenFromList);
+    var badgeStatus = AttendanceStatusLabels.VisibleBadgeStatus(myAttendance?.Status, Model.JoinMode != JoinMode.Disabled);
 
     var accepted = Model.Attendances.Where(a => a.Status == AttendanceStatus.Accepted).ToList();
     var attendanceMuted = accepted.Count == 0;
@@ -68,7 +69,7 @@
                 </div>
             </a>
         }
-        @if (!string.IsNullOrEmpty(roleBadge) || myAttendance != null)
+        @if (!string.IsNullOrEmpty(roleBadge) || badgeStatus.HasValue)
         {
             <div class="event-card-thumb-badge-stack">
             <!-- Role badge: Creator, Owner, Co-owner -->
@@ -76,11 +77,10 @@
                 {
                     <span class="badge @AttendanceStatusLabels.RoleBadgeCssClass event-card-role-badge">@roleBadge</span>
                 }
-                @if (myAttendance != null)
+                @if (badgeStatus is { } status)
                 {
-                    <!-- Your RSVP: Accepted, Declined, or Pending -->
-                    <span class="badge @AttendanceStatusLabels.BadgeCssClass(myAttendance.Status) event-attendance-badge" aria-label="Your RSVP">
-                        @AttendanceStatusLabels.BadgeLabel(myAttendance.Status)
+                    <span class="badge @AttendanceStatusLabels.BadgeCssClass(status) event-attendance-badge" aria-label="Your RSVP">
+                        @AttendanceStatusLabels.BadgeLabel(status)
                     </span>
                 }
             </div>

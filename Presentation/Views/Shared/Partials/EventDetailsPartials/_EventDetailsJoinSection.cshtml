@@ -1,5 +1,6 @@
 @using Domain.Enums
 @using Presentation.Extensions
+@using Presentation.Helpers
 @model Presentation.Models.EventDetailsViewModel
 
 @if (Model.JoinEnabled)
@@ -11,7 +12,8 @@
     var joined = myStatus == AttendanceStatus.Accepted;
     var declined = myStatus == AttendanceStatus.Declined;
     var guestCount = joined ? Math.Max(1, myAttendance?.GuestCount ?? Model.UserGuestCount) : 1;
-    var pillText = guestCount > 1 ? $"You (+{guestCount - 1})" : "You have joined";
+    var attendingLabel = AttendanceStatusLabels.BadgeLabel(AttendanceStatus.Accepted);
+    var pillText = guestCount > 1 ? $"{attendingLabel} (+{guestCount - 1})" : attendingLabel;
 
     <div class="eventitem-join" data-eventitem-guest-join>
         <button type="button"

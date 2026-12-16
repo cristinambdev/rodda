@@ -26,6 +26,8 @@ internal static class DemoDataSeeder
     internal const string ViewerId = "rodda-demo-viewer";
     internal const string ContactPrefix = "rodda-demo-contact-";
     private const string ViewerEmail = "demo@rodda.example";
+    private const string ViewerAvatarUrl = "/images/default-profile.svg";
+    private const string MissingViewerAvatarUrl = "/uploads/profiles/f3344eef-2f9f-4da5-a0d5-ed4aebce5e0f_p1130897-150x200 (1).jpg";
     private const string ViewerClaimType = "rodda:demo-viewer";
     private const string ViewerClaimValue = "true";
     private const string EventTimezone = "Europe/Stockholm";
@@ -76,7 +78,16 @@ internal static class DemoDataSeeder
         if (viewer is null)
         {
             password = $"{Convert.ToHexString(RandomNumberGenerator.GetBytes(12))}a1";
-            await CreateUserAsync(identities, viewerId, "Demo User", ViewerEmail, password);
+            await CreateUserAsync(identities, viewerId, "Demo User", ViewerEmail, password, ViewerAvatarUrl);
+        }
+        // Backfill only blank or known missing URLs; a different upload may exist on another server.
+        else if (string.IsNullOrWhiteSpace(viewer.ProfileImageUrl) ||
+                 Uri.UnescapeDataString(viewer.ProfileImageUrl) == MissingViewerAvatarUrl)
+        {
+            viewer.ProfileImageUrl = ViewerAvatarUrl;
+            var result = await identities.UpdateAsync(viewer);
+            if (!result.Succeeded)
+                throw new InvalidOperationException($"Could not set the demo avatar: {string.Join("; ", result.Errors.Select(error => error.Description))}");
         }
 
         foreach (var contact in contacts)
@@ -272,13 +283,18 @@ internal static class DemoDataSeeder
 
     // Use Identity APIs so accounts get the same normalization and password hashing as regular sign-ups.
     private static async Task CreateUserAsync(
-        UserManager<UserEntity> identities, string userId, string name, string? email = null, string? password = null)
+        UserManager<UserEntity> identities, string userId, string name, string? email = null,
+        string? password = null, string? profileImageUrl = null)
     {
         if (await identities.FindByIdAsync(userId) is not null)
             return;
 
         email ??= $"{userId}@rodda.example";
-        var user = new UserEntity { Id = userId, DisplayName = name, UserName = email, Email = email, EmailConfirmed = true };
+        var user = new UserEntity
+        {
+            Id = userId, DisplayName = name, UserName = email, Email = email, EmailConfirmed = true,
+            ProfileImageUrl = profileImageUrl,
+        };
         var result = password is null ? await identities.CreateAsync(user) : await identities.CreateAsync(user, password);
         if (!result.Succeeded)
             throw new InvalidOperationException($"Could not create demo user {name}: {string.Join("; ", result.Errors.Select(error => error.Description))}");

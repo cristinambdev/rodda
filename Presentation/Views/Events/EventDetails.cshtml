@@ -75,7 +75,7 @@
 
                 @if (showAttendanceBadge)
                 {
-                    <!-- Your RSVP: Accepted, Declined, or Pending (only before joining via JOIN) -->
+                    <!-- Once joined, the join section shows the attendance confirmation. -->
                     <span class="badge @AttendanceStatusLabels.BadgeCssClass(myAttendance!.Status) event-attendance-badge" aria-label="Your RSVP">
                         @AttendanceStatusLabels.BadgeLabel(myAttendance.Status)
                     </span>

@@ -11,9 +11,13 @@ namespace Presentation.Helpers;
 // ************************************************************************************************
 public static class AttendanceStatusLabels
 {
+    // Provisional attendance can grant access without allowing an RSVP. Keep recorded responses visible.
+    public static AttendanceStatus? VisibleBadgeStatus(AttendanceStatus? status, bool canRsvp) =>
+        !canRsvp && (status is AttendanceStatus.Pending or AttendanceStatus.Maybe) ? null : status;
+
     // ************************************************************************************************
     // BadgeLabel — short English label for one attendance status.
-    //  Accepted / Declined / Pending (Maybe maps to Pending label in summary partial).
+    // Pending and Maybe both prompt for a response when RSVPs are enabled.
     // Single source for consistent badge text across cards and event details.
     // Uses `BadgeCssClass` for pairing on event cards and event details hero.
     // Changing labels updates all badges; does not change stored enum values.
@@ -21,9 +25,9 @@ public static class AttendanceStatusLabels
     public static string BadgeLabel(AttendanceStatus status) =>
         status switch
         {
-            AttendanceStatus.Accepted => "Accepted",
+            AttendanceStatus.Accepted => "Attending",
             AttendanceStatus.Declined => "Declined",
-            _ => "Pending",
+            _ => "RSVP needed",
         };
 
     // ************************************************************************************************

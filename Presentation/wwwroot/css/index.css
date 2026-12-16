@@ -86,10 +86,12 @@
 
 .calendar-mini-day
 {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  /* Reserve the marker row even on dates without events so all numbers line up. */
+  grid-template-rows: auto .6rem;
+  row-gap: .1rem;
+  align-content: center;
+  justify-items: center;
   width: 100%;
   aspect-ratio: 1;
   max-height: 2.6rem;
@@ -100,6 +102,7 @@
   cursor: pointer;
   font-family: inherit;
   font-size: .75rem;
+  line-height: 1;
   font-weight: var(--font-weight-semibold);
   color: var(--gray-800);
   border-radius: 50%;
@@ -127,12 +130,8 @@
 
 .calendar-mini-star
 {
-  position: absolute;
-  bottom: .15rem;
-  right: .15rem;
   font-size: .6rem;
-  color: var(--gray-800);
-  line-height: 1;
+  color: var(--yellow-dark);
 }
 
 .calendar-mini-day.selected .calendar-mini-star
