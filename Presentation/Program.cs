@@ -46,6 +46,12 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
             context.Response.Redirect(context.RedirectUri + "&prompt=select_account");
             return Task.CompletedTask;
         };
+        options.Events.OnRemoteFailure = context =>
+        {
+            context.HandleResponse();
+            context.Response.Redirect("/auth/sign-in");
+            return Task.CompletedTask;
+        };
     });
 }
 
