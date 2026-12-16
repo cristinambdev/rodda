@@ -5,11 +5,42 @@
   margin-bottom: 1rem;
 }
 
+.home-calendar-agenda-header
+{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  margin-bottom: .5rem;
+}
+
+.home-calendar-agenda-header .section-subhead
+{
+  margin-bottom: 0;
+}
+
 .home-section-subhead-date
 {
   font-weight: var(--font-weight-medium);
   color: var(--gray-800);
   font-size: .9rem;
+}
+
+.home-calendar-today
+{
+  width: auto;
+  min-height: 1.5rem;
+  padding: .2rem .5rem;
+  border-radius: var(--radius-xl);
+  font-size: .6875rem;
+  font-weight: var(--font-weight-bold);
+
+  &:focus-visible
+  {
+    outline: 2px solid var(--green-primary-low-profile);
+    outline-offset: 2px;
+  }
 }
 
 /* Mini calendar */
@@ -299,7 +330,8 @@
   white-space: nowrap;
 }
 
-.todo-task-card-badge.teal
+.todo-task-card-badge.teal,
+.home-calendar-today
 {
   background: color-mix(in srgb, var(--green-primary) 22%, var(--white-100));
   color: color-mix(in srgb, var(--green-primary) 55%, var(--dark-900));

@@ -32,14 +32,32 @@ function initHomeCalendar() {
 
   const grid = root.querySelector(".calendar-mini-grid");
   const monthLabel = root.querySelector(".calendar-mini-month");
+  const dayHeading = agenda.querySelector("#calendar-day-heading");
   const dayPrefix = agenda.querySelector("[data-calendar-day-prefix]");
   const dayLabel = agenda.querySelector("[data-calendar-day-date]");
   const dayStatus = agenda.querySelector("[data-calendar-day-status]");
   const dayList = agenda.querySelector("[data-home-today-events]");
 
+  // Mount the JS-only control here so a still-running server can keep serving its compiled view.
+  let todayButton = agenda.querySelector("[data-calendar-today]");
+  if (!todayButton) {
+    const header = document.createElement("div");
+    header.className = "home-calendar-agenda-header";
+    todayButton = document.createElement("button");
+    todayButton.type = "button";
+    todayButton.className = "btn home-calendar-today";
+    todayButton.dataset.calendarToday = "";
+    todayButton.hidden = true;
+    dayHeading.before(header);
+    header.append(dayHeading, todayButton);
+  }
+  todayButton.textContent = "Today";
+  dayHeading.tabIndex = -1;
+
   const today = new Date();
   const todayKey = homeCalendarDateKey(today);
-  let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const todayMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  let visibleMonth = todayMonth;
   let selectedKey = todayKey;
   let agendaRequest = 0;
   const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
@@ -96,6 +114,14 @@ function initHomeCalendar() {
 
   /********************************************************************************/
 
+  // Offers a reset if either the agenda date or the month being browsed is away from today.
+  /** @returns {void} */
+  function updateTodayButton() {
+    todayButton.hidden = selectedKey === todayKey && visibleMonth.getTime() === todayMonth.getTime();
+  }
+
+  /********************************************************************************/
+
   // Keeps card order stable and ignores old responses when a user selects another day before loading finishes.
   /**
    * @param {Date} date
@@ -107,6 +133,7 @@ function initHomeCalendar() {
     const events = [...(eventsByDate.get(selectedKey) ?? [])];
     events.sort(compareCalendarEventTimes);
 
+    updateTodayButton();
     dayPrefix.textContent = isToday ? "Today, " : "";
     dayLabel.textContent = dayFormat.format(date);
     dayList.replaceChildren();
@@ -147,6 +174,7 @@ function initHomeCalendar() {
     if (!control) return;
     visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + Number(control.dataset.calendarStep), 1);
     renderMonth();
+    updateTodayButton();
   }
 
   /********************************************************************************/
@@ -171,8 +199,22 @@ function initHomeCalendar() {
 
   /********************************************************************************/
 
+  // Restores both views together and keeps focus in the agenda as the reset button disappears.
+  /** @returns {void} */
+  function returnToToday() {
+    const shouldRestoreFocus = document.activeElement === todayButton;
+    visibleMonth = todayMonth;
+    selectedKey = todayKey;
+    renderMonth();
+    renderAgenda(today);
+    if (shouldRestoreFocus) dayHeading.focus({ preventScroll: true });
+  }
+
+  /********************************************************************************/
+
   root.addEventListener("click", navigateMonth);
   grid.addEventListener("click", selectDay);
+  todayButton.addEventListener("click", returnToToday);
   renderMonth();
   renderAgenda(today);
 }
