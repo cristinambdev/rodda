@@ -1,10 +1,15 @@
-﻿using System.Diagnostics;
+﻿using System.Data;
+using System.Diagnostics;
 using Business.Dtos;
+using Data.Contexts;
 using Data.Entities;
 using Data.Repositories;
+using Domain.Enums;
 using Domain.Extensions;
 using Domain.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Business.Services;
 
@@ -16,10 +21,14 @@ public interface IUserService
     Task<string> GetDisplayEmailAsync(string? userEmail);
     Task<UserProfile?> GetUserProfileAsync(string? userName);
     Task<UserResult> UpdateUserAsync(UpdateUserFormData formData);
-    Task<UserResult> DeleteUserAsync(string? userName);
+    Task<UserResult> DeleteUserAsync(string userId);
 }
 
-public class UserService(IUserRepository userRepository, UserManager<UserEntity> userManager) : IUserService
+public class UserService(
+    IUserRepository userRepository,
+    UserManager<UserEntity> userManager,
+    AppDbContext db,
+    ILogger<UserService> logger) : IUserService
 {
     private readonly IUserRepository _userRepository = userRepository;
     private readonly UserManager<UserEntity> _userManager = userManager;
@@ -28,7 +37,7 @@ public class UserService(IUserRepository userRepository, UserManager<UserEntity>
     // **************************************************************************************************************************
     public async Task<UserResult> GetUsersAsync()
     {
-        var result = await _userRepository.GetAllAsync(e => e);
+        var result = await _userRepository.GetAllAsync(user => user);
         return result.MapTo<UserResult>();
     }
 
@@ -53,7 +62,7 @@ public class UserService(IUserRepository userRepository, UserManager<UserEntity>
             if (result.Succeeded)
                 return new UserResult { Succeeded = true, StatusCode = 201 };
 
-            var message = string.Join(" ", result.Errors.Select(e => e.Description));
+            var message = string.Join(" ", result.Errors.Select(error => error.Description));
             return new UserResult { Succeeded = false, StatusCode = 400, ErrorMessage = message };
         }
         catch (Exception ex)
@@ -135,7 +144,7 @@ public class UserService(IUserRepository userRepository, UserManager<UserEntity>
                 var emailResult = await _userManager.SetEmailAsync(user, email);
                 if (!emailResult.Succeeded)
                 {
-                    var message = string.Join(" ", emailResult.Errors.Select(e => e.Description));
+                    var message = string.Join(" ", emailResult.Errors.Select(error => error.Description));
                     return new UserResult { Succeeded = false, StatusCode = 400, ErrorMessage = message };
                 }
 
@@ -157,7 +166,7 @@ public class UserService(IUserRepository userRepository, UserManager<UserEntity>
 
                 if (!passwordResult.Succeeded)
                 {
-                    var message = string.Join(" ", passwordResult.Errors.Select(e => e.Description));
+                    var message = string.Join(" ", passwordResult.Errors.Select(error => error.Description));
                     return new UserResult { Succeeded = false, StatusCode = 400, ErrorMessage = message };
                 }
             }
@@ -166,7 +175,7 @@ public class UserService(IUserRepository userRepository, UserManager<UserEntity>
             var updateResult = await _userManager.UpdateAsync(user);
             if (!updateResult.Succeeded)
             {
-                var message = string.Join(" ", updateResult.Errors.Select(e => e.Description));
+                var message = string.Join(" ", updateResult.Errors.Select(error => error.Description));
                 return new UserResult { Succeeded = false, StatusCode = 400, ErrorMessage = message };
             }
 
@@ -180,30 +189,87 @@ public class UserService(IUserRepository userRepository, UserManager<UserEntity>
     }
 
     // **************************************************************************************************************************
-    public async Task<UserResult> DeleteUserAsync(string? userName)
+    public async Task<UserResult> DeleteUserAsync(string userId)
     {
-        if (string.IsNullOrWhiteSpace(userName))
-            return new UserResult { Succeeded = false, StatusCode = 400, ErrorMessage = "User name is required." };
-
-        var user = await _userManager.FindByNameAsync(userName.Trim());
-        if (user == null)
-            return new UserResult { Succeeded = false, StatusCode = 404, ErrorMessage = "User not found." };
-
         try
         {
+            // Identity shares this context; if deletion fails, roll back every change to shared events.
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+                return new UserResult { Succeeded = true, StatusCode = 200 };
+
+            await RemoveEventReferencesAsync(userId);
             var deleteResult = await _userManager.DeleteAsync(user);
             if (!deleteResult.Succeeded)
             {
-                var message = string.Join(" ", deleteResult.Errors.Select(e => e.Description));
-                return new UserResult { Succeeded = false, StatusCode = 400, ErrorMessage = message };
+                var message = string.Join(" ", deleteResult.Errors.Select(error => error.Description));
+                logger.LogWarning("Identity could not delete an account: {Errors}", message);
+                return AccountDeletionFailed();
             }
 
+            await transaction.CommitAsync();
             return new UserResult { Succeeded = true, StatusCode = 200 };
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex.Message);
-            return new UserResult { Succeeded = false, StatusCode = 500, ErrorMessage = ex.Message };
+            logger.LogError(ex, "Account deletion failed.");
+            return AccountDeletionFailed();
         }
     }
+
+    // Owned events cascade on account removal. Keep other hosts' contributions and anonymize chat.
+    private async Task RemoveEventReferencesAsync(string userId)
+    {
+        await db.Attendances.Where(attendance => attendance.UserId == userId).ExecuteDeleteAsync();
+        await db.EventRoles.Where(role => role.UserId == userId).ExecuteDeleteAsync();
+        await db.ShareLinks.Where(link => link.CreatedByUserId == userId).ExecuteDeleteAsync();
+        await db.ChatMessages.Where(message => message.AuthorUserId == userId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(message => message.AuthorUserId, (string?)null)
+                .SetProperty(message => message.AuthorDisplay, "Deleted account"));
+
+        var items = await db.EventItems
+            .Where(item => item.CreatedByUserId == userId || item.Assignments.Any(assignment => assignment.UserId == userId))
+            .Include(item => item.Assignments)
+            .ToListAsync();
+        foreach (var item in items)
+        {
+            if (item.CreatedByUserId == userId)
+                item.CreatedByUserId = null;
+            foreach (var assignment in item.Assignments.Where(candidate => candidate.UserId == userId))
+            {
+                if (assignment.Status == AssignmentStatus.Removed)
+                    assignment.UserId = null;
+                else
+                    EventItemService.ReleaseAssignment(item, assignment);
+            }
+        }
+
+        var tasks = await db.EventTasks
+            .Where(task => task.CreatedByUserId == userId || task.Assignments.Any(assignment => assignment.UserId == userId))
+            .Include(task => task.Assignments)
+            .ToListAsync();
+        foreach (var task in tasks)
+        {
+            if (task.CreatedByUserId == userId)
+                task.CreatedByUserId = null;
+            foreach (var assignment in task.Assignments.Where(candidate => candidate.UserId == userId))
+            {
+                if (assignment.Status == AssignmentStatus.Removed)
+                    assignment.UserId = null;
+                else
+                    EventTaskService.ReleaseAssignment(task, assignment);
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private static UserResult AccountDeletionFailed() => new()
+    {
+        Succeeded = false,
+        StatusCode = 500,
+        ErrorMessage = "Could not delete your account. Please try again.",
+    };
 }

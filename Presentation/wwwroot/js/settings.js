@@ -2,6 +2,7 @@
 // settings.js — Settings page (`Settings/Index.cshtml`)
 // *************************************************************************************************
 // - Profile form posts to `SettingsController.UpdateProfile` (name, email, avatar, clear).
+// - The account deletion dialog confirms a native form submission to `SettingsController.DeleteAccount`.
 // - Other sections remain UI-only until their endpoints exist.
 // - Uses `PortalUi.getAntiForgeryToken` from `site.js` when the form token is absent.
 
@@ -322,10 +323,11 @@ function initSettingsPasswordToggles() {
 }
 
 // *************************************************************************************************
-// Delete account confirmation (dialog UI only)
+// Account deletion dialog
 // *************************************************************************************************
 
-// @returns {void}
+// Keep dialog controls separate from the form's POST so the server handles deletion and the redirect.
+/** @returns {void} */
 function initSettingsDeleteAccountDialog() {
   const trigger = document.querySelector("[data-open-delete-account-dialog]");
   const dialog = /** @type {HTMLDialogElement | null} */ (
@@ -333,9 +335,13 @@ function initSettingsDeleteAccountDialog() {
   );
   if (!trigger || !dialog) return;
 
+  // Cancel without submitting the form or leaving Settings.
+  /** @returns {void} */
   function closeDialog() {
     if (typeof dialog.close === "function" && dialog.open) dialog.close();
   }
+
+  /********************************************************************************/
 
   trigger.addEventListener("click", () => {
     if (typeof dialog.showModal === "function") dialog.showModal();
@@ -347,10 +353,6 @@ function initSettingsDeleteAccountDialog() {
 
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) closeDialog();
-  });
-
-  dialog.querySelector("[data-settings-delete-confirm]")?.addEventListener("click", () => {
-    closeDialog();
   });
 }
 

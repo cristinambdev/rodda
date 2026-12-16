@@ -1,5 +1,7 @@
 # Rodda
 
+[Open the hosted Rodda app](https://rodda-event.onrender.com/)
+
 Rodda is a web app for organizing private events. Hosts can invite guests with a share link, manage attendance and co-hosts, and coordinate items to bring and tasks to do. Guests can track their events and commitments on the home page and use the event chat when it’s enabled.
 
 Rodda uses ASP.NET Core MVC and Razor on .NET 10, with ASP.NET Core Identity for accounts and Entity Framework Core with PostgreSQL for storage.
@@ -30,7 +32,7 @@ dotnet run --project Presentation --launch-profile https -- --seed-demo (Resolve
 
 The command applies migrations, imports [`demodata/events.json`](demodata/events.json) and [`demodata/community.json`](demodata/community.json), and exits without starting the web server. The first run prints a generated password for `demo@rodda.example`. Save it for sign-in; rerunning the import skips existing events and does not print or change the password.
 
-The import schedules upcoming demo events on successive days starting tomorrow and keeps the original dates for past events. It imports the supplied guest, item, and task records; summary counts alone do not create extra records. The app reads the imported records from SQL Server, not from the JSON files.
+The import schedules upcoming demo events on successive days starting tomorrow and keeps the original dates for past events. It imports the supplied guest, item, and task records; summary counts alone do not create extra records. The app reads the imported records from PostgreSQL, not from the JSON files.
 
 **Start without demo data:**
 
@@ -53,7 +55,7 @@ If the browser warns about the local HTTPS certificate, run `dotnet dev-certs ht
 
 ### Optional: Google sign-in
 
-Set `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` in the environment that runs the app. In Google Cloud, use an OAuth client of type **Web application** and register `https://localhost:7021/signin-google` as an authorized redirect URI. For another environment, register its exact public origin plus `/signin-google`.
+Set `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` in the environment that runs the app. In Google Cloud, use an OAuth client of type **Web application** and register the authorized redirect URI for the environment: `https://localhost:7021/signin-google` for local development or `https://rodda-event.onrender.com/signin-google` for Render.
 
 Google sign-in is optional. Email and password sign-in still works without it. Keep real credentials out of version control.
 

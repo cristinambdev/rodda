@@ -422,9 +422,19 @@ public class EventItemService( IEventItemRepository eventItemRepository, IEventI
         if (userAssignment == null)
             return new EventItemResult { Succeeded = false, StatusCode = 400, ErrorMessage = "You do not have an active claim on this item." };
 
-        // Check if there are other active users
+        ReleaseAssignment(item, userAssignment);
+        var result = await _eventItemRepository.UpdateAsync(item);
+
+        return result.Succeeded
+            ? new EventItemResult { Succeeded = true, StatusCode = 200 }
+            : new EventItemResult { Succeeded = false, StatusCode = result.StatusCode, ErrorMessage = result.ErrorMessage };
+    }
+
+    // Account deletion reopens the same signup slot as a guest unclaim, without requiring event access.
+    internal static void ReleaseAssignment(EventItemEntity item, EventItemAssignmentEntity userAssignment)
+    {
         var otherActiveUsers = item.Assignments.Any(a =>
-            a.Id != userAssignment.Id && IsActiveUserAssignment(a));
+            a.Id != userAssignment.Id && a.UserId != null && a.Status != AssignmentStatus.Removed);
 
         // Update the user assignment
         userAssignment.UserId = null;
@@ -443,13 +453,6 @@ public class EventItemService( IEventItemRepository eventItemRepository, IEventI
 
         item.SignupMode = item.OriginalSignupMode;
         item.UpdatedAt = DateTime.UtcNow;
-
-        // Update the item
-        var result = await _eventItemRepository.UpdateAsync(item);
-
-        return result.Succeeded
-            ? new EventItemResult { Succeeded = true, StatusCode = 200 }
-            : new EventItemResult { Succeeded = false, StatusCode = result.StatusCode, ErrorMessage = result.ErrorMessage };
     }
 
     // **************************************************************************************************************************

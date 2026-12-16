@@ -105,20 +105,19 @@ public class SettingsController( IUserService userService, SignInManager<Data.En
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAccount()
     {
-        var userName = User.Identity?.Name;
-        if (string.IsNullOrWhiteSpace(userName))
-            return Unauthorized();
+        var userId = User.GetUserId();
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
 
-        var result = await _userService.DeleteUserAsync(userName);
+        var result = await _userService.DeleteUserAsync(userId);
         if (!result.Succeeded)
-            return StatusCode(result.StatusCode, new { succeeded = false, errorMessage = result.ErrorMessage });
+        {
+            TempData["DeleteAccountError"] = result.ErrorMessage;
+            return RedirectToAction(nameof(Index));
+        }
 
         await _signInManager.SignOutAsync();
 
-        return Json(new
-        {
-            succeeded = true,
-            redirectUrl = Url.Action(nameof(AuthController.SignIn), "Auth") ?? "/auth/sign-in",
-        });
+        return RedirectToAction(nameof(AuthController.SignIn), "Auth");
     }
 }

@@ -1,3 +1,8 @@
+// ************************************************************************************************
+// DemoDataSeeder — imports prototype fixtures into the database used by Rodda's normal workflows.
+// Program invokes it through --seed-demo in Development; regular startup does not read the fixtures.
+// ************************************************************************************************
+
 using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -11,29 +16,42 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Presentation.DemoData;
 
-// Imports the prototype fixtures as real Rodda records so existing event and to-do workflows can use them.
 internal static class DemoDataSeeder
 {
+    // ********************************************************************************************
+    // Demo identity and fixture settings
+    // ********************************************************************************************
+    // CommunityController uses these identifiers to show the imported contacts only to the demo viewer.
     internal const string ViewerId = "rodda-demo-viewer";
     internal const string ContactPrefix = "rodda-demo-contact-";
     private const string ViewerEmail = "demo@rodda.example";
     private const string EventTimezone = "Europe/Stockholm";
     private static readonly JsonSerializerOptions FixtureOptions = new(JsonSerializerDefaults.Web);
 
+    // ********************************************************************************************
+    // Import workflow
+    // ********************************************************************************************
     internal static async Task SeedAsync(IServiceProvider services, string directory)
     {
+        // Read both fixtures before touching the database so missing input cannot start a partial import.
         var fixtureEvents = await ReadAsync<DemoEvent[]>(directory, "events.json");
         var contacts = await ReadAsync<DemoContact[]>(directory, "community.json");
-        var sources = fixtureEvents.Select(e => (Fixture: e, Date: EventDate(e))).OrderBy(x => x.Date).ToArray();
+        var sources = fixtureEvents.Select(fixture => (Fixture: fixture, Date: EventDate(fixture)))
+            .OrderBy(source => source.Date).ToArray();
         var zone = TimeZoneInfo.FindSystemTimeZoneById(EventTimezone);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).DateTime);
         var nextUpcoming = today.AddDays(1);
 
-        var db = services.GetRequiredService<AppDbContext>();
+        AppDbContext db = services.GetRequiredService<AppDbContext>();
         var identities = services.GetRequiredService<UserManager<UserEntity>>();
         await db.Database.MigrateAsync();
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
+        // Save identities and their event records together so a failed import leaves no partial demo data.
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        // ****************************************************************************************
+        // Demo sign-in and community contacts
+        // ****************************************************************************************
         // Only the demo viewer can sign in. Existing demo accounts and edited events are left alone.
         string? password = null;
         if (await identities.FindByIdAsync(ViewerId) is null)
@@ -45,8 +63,13 @@ internal static class DemoDataSeeder
         foreach (var contact in contacts)
             await CreateUserAsync(identities, ContactPrefix + contact.Id, contact.Name);
 
-        var eventIds = sources.Select(x => StableId("event", x.Fixture.Id)).ToArray();
-        var existingEvents = await db.Events.Where(e => eventIds.Contains(e.Id)).Select(e => e.Id).ToListAsync();
+        // ****************************************************************************************
+        // Events and related records
+        // ****************************************************************************************
+        // Stable IDs let reruns recognize previously imported events without overwriting local edits.
+        var eventIds = sources.Select(source => StableId("event", source.Fixture.Id)).ToArray();
+        var existingEvents = await db.Events.Where(eventEntity => eventIds.Contains(eventEntity.Id))
+            .Select(eventEntity => eventEntity.Id).ToListAsync();
         var people = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["You"] = ViewerId };
         var added = 0;
         foreach (var (fixture, date) in sources)
@@ -56,19 +79,20 @@ internal static class DemoDataSeeder
             if (fixture.TimeScope == "upcoming")
                 nextUpcoming = nextUpcoming.AddDays(1);
 
-            var id = StableId("event", fixture.Id);
-            if (existingEvents.Contains(id))
+            var eventId = StableId("event", fixture.Id);
+            if (existingEvents.Contains(eventId))
                 continue;
 
             var ownerId = await PersonAsync(fixture.Creator);
             var slug = $"demo-{fixture.Id}";
-            for (var suffix = 2; await db.Events.AnyAsync(e => e.Slug == slug); suffix++)
+            // Avoid collisions with existing URLs without changing the event's stable database ID.
+            for (var suffix = 2; await db.Events.AnyAsync(existingEvent => existingEvent.Slug == slug); suffix++)
                 slug = $"demo-{fixture.Id}-{suffix}";
 
             var hero = Path.GetFileName(fixture.Hero);
-            var ev = new EventEntity
+            var eventEntity = new EventEntity
             {
-                Id = id,
+                Id = eventId,
                 Slug = slug,
                 Title = fixture.Title,
                 CreatedAt = fixture.CreatedAtIso.UtcDateTime,
@@ -89,29 +113,33 @@ internal static class DemoDataSeeder
                 PaymentName = fixture.PaymentName,
                 PaymentAmount = fixture.AmountKr is null ? null : decimal.Parse(fixture.AmountKr, CultureInfo.InvariantCulture),
             };
-            ev.Roles.Add(new EventRoleEntity { Role = EventRoleType.Owner, UserId = ownerId, CreatedAt = ev.CreatedAt });
+
+            // Ownership and attendance drive access to private events through Rodda's normal workflow.
+            eventEntity.Roles.Add(new EventRoleEntity { Role = EventRoleType.Owner, UserId = ownerId, CreatedAt = eventEntity.CreatedAt });
             if (ownerId != ViewerId && fixture.MyEventsRole == "Co-owner")
-                ev.Roles.Add(new EventRoleEntity { Role = EventRoleType.CoOwner, UserId = ViewerId, CreatedAt = ev.CreatedAt });
+                eventEntity.Roles.Add(new EventRoleEntity { Role = EventRoleType.CoOwner, UserId = ViewerId, CreatedAt = eventEntity.CreatedAt });
 
             foreach (var guest in fixture.Guests ?? [])
             {
                 // Fixture suffixes ("Sarah +1") count extra guests; Rodda stores the full party size.
                 var parts = guest.Split(" +", 2);
                 var guestCount = parts.Length == 1 ? 1 : 1 + int.Parse(parts[1], CultureInfo.InvariantCulture);
-                ev.Attendances.Add(new EventAttendanceEntity
+                eventEntity.Attendances.Add(new EventAttendanceEntity
                 {
                     UserId = await PersonAsync(parts[0]), Status = AttendanceStatus.Accepted,
-                    GuestCount = guestCount, RespondedAt = ev.CreatedAt,
+                    GuestCount = guestCount, RespondedAt = eventEntity.CreatedAt,
                 });
             }
 
             // Pending attendance gives the viewer access to other private events without inventing RSVPs.
-            if (!ev.Roles.Any(r => r.UserId == ViewerId) && !ev.Attendances.Any(a => a.UserId == ViewerId))
-                ev.Attendances.Add(new EventAttendanceEntity
+            if (!eventEntity.Roles.Any(role => role.UserId == ViewerId) &&
+                !eventEntity.Attendances.Any(attendance => attendance.UserId == ViewerId))
+                eventEntity.Attendances.Add(new EventAttendanceEntity
                 {
-                    UserId = ViewerId, Status = AttendanceStatus.Pending, RespondedAt = ev.CreatedAt,
+                    UserId = ViewerId, Status = AttendanceStatus.Pending, RespondedAt = eventEntity.CreatedAt,
                 });
 
+            // Contributions keep their original values so the usual unclaim workflow can restore them.
             foreach (var row in fixture.BringItems ?? [])
             {
                 var mode = ParseSignupMode(row.Signup);
@@ -123,15 +151,15 @@ internal static class DemoDataSeeder
                     PeopleNeeded = slots.Count, OriginalPeopleNeeded = slots.Count,
                     SignupMode = mode, OriginalSignupMode = mode,
                     CreatedByUserId = row.AddedByMe ? ViewerId : ownerId,
-                    CreatedAt = ev.CreatedAt, SortOrder = ev.Items.Count,
+                    CreatedAt = eventEntity.CreatedAt, SortOrder = eventEntity.Items.Count,
                 };
                 foreach (var slot in slots)
                     item.Assignments.Add(new EventItemAssignmentEntity
                     {
                         AssigneeType = slot.Type, UserId = slot.UserId, PlaceholderLabel = slot.Label,
-                        CreatedAt = ev.CreatedAt,
+                        CreatedAt = eventEntity.CreatedAt,
                     });
-                ev.Items.Add(item);
+                eventEntity.Items.Add(item);
             }
 
             foreach (var row in fixture.GuestTasks ?? [])
@@ -148,36 +176,42 @@ internal static class DemoDataSeeder
                     PeopleNeeded = slots.Count, OriginalPeopleNeeded = slots.Count,
                     SignupMode = mode, OriginalSignupMode = mode,
                     CreatedByUserId = row.AddedByMe ? ViewerId : ownerId,
-                    CreatedAt = ev.CreatedAt, SortOrder = ev.Tasks.Count,
+                    CreatedAt = eventEntity.CreatedAt, SortOrder = eventEntity.Tasks.Count,
                 };
                 foreach (var slot in slots)
                     task.Assignments.Add(new EventTaskAssignmentEntity
                     {
                         AssigneeType = slot.Type, UserId = slot.UserId, PlaceholderLabel = slot.Label,
-                        CreatedAt = ev.CreatedAt,
+                        CreatedAt = eventEntity.CreatedAt,
                     });
-                ev.Tasks.Add(task);
+                eventEntity.Tasks.Add(task);
             }
 
+            // The chat fixture has times but no dates; place the conversation on the day before the event.
             foreach (var message in fixture.ChatMessages ?? [])
-                ev.ChatMessages.Add(new EventChatEntity
+                eventEntity.ChatMessages.Add(new EventChatEntity
                 {
                     AuthorUserId = await PersonAsync(message.Author), Body = message.Text,
                     CreatedAt = AtLocalTime(actualDate.AddDays(-1), ParseTime(message.Time), zone).UtcDateTime,
                 });
 
-            db.Events.Add(ev);
+            db.Events.Add(eventEntity);
             added++;
         }
 
+        // Report newly generated credentials only after the account and its events are committed.
         await db.SaveChangesAsync();
-        await tx.CommitAsync();
+        await transaction.CommitAsync();
         Console.WriteLine($"Demo data ready: {added} events added, {existingEvents.Count} already present, {contacts.Length} community contacts.");
         if (password is not null)
             Console.WriteLine($"Demo sign-in: {ViewerEmail} / {password}");
         else
             Console.WriteLine($"Demo sign-in: {ViewerEmail} (password unchanged).");
 
+        // ****************************************************************************************
+        // Resolve people and signup slots within this import
+        // ****************************************************************************************
+        // Reuse a single identity for the same name across ownership, attendance, assignments, and chat.
         async Task<string> PersonAsync(string name)
         {
             if (people.TryGetValue(name, out var personId))
@@ -189,6 +223,7 @@ internal static class DemoDataSeeder
             return personId;
         }
 
+        // The prototype uses display tags; Rodda needs real assignees or open slots for signups.
         async Task<List<DemoSlot>> SlotsAsync(DemoContribution row)
         {
             var slots = new List<DemoSlot>();
@@ -207,19 +242,24 @@ internal static class DemoDataSeeder
         }
     }
 
+    // ********************************************************************************************
+    // Identity and fixture helpers
+    // ********************************************************************************************
+    // Use Identity APIs so accounts get the same normalization and password hashing as regular sign-ups.
     private static async Task CreateUserAsync(
-        UserManager<UserEntity> identities, string id, string name, string? email = null, string? password = null)
+        UserManager<UserEntity> identities, string userId, string name, string? email = null, string? password = null)
     {
-        if (await identities.FindByIdAsync(id) is not null)
+        if (await identities.FindByIdAsync(userId) is not null)
             return;
 
-        email ??= $"{id}@rodda.example";
-        var user = new UserEntity { Id = id, DisplayName = name, UserName = email, Email = email, EmailConfirmed = true };
+        email ??= $"{userId}@rodda.example";
+        var user = new UserEntity { Id = userId, DisplayName = name, UserName = email, Email = email, EmailConfirmed = true };
         var result = password is null ? await identities.CreateAsync(user) : await identities.CreateAsync(user, password);
         if (!result.Succeeded)
-            throw new InvalidOperationException($"Could not create demo user {name}: {string.Join("; ", result.Errors.Select(e => e.Description))}");
+            throw new InvalidOperationException($"Could not create demo user {name}: {string.Join("; ", result.Errors.Select(error => error.Description))}");
     }
 
+    // Keep fixture parsing separate from storage so the prototype JSON does not dictate the database model.
     private static async Task<T> ReadAsync<T>(string directory, string file)
     {
         await using var input = File.OpenRead(Path.Combine(directory, file));
@@ -227,17 +267,24 @@ internal static class DemoDataSeeder
             ?? throw new InvalidDataException($"Missing demo records in {file}.");
     }
 
+    // Include the record kind so an event and a person with the same fixture key get different IDs.
     private static string StableId(string kind, string key) =>
         new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"rodda-demo/{kind}/{key}")).AsSpan(0, 16)).ToString();
 
+    // ********************************************************************************************
+    // Normalize prototype dates and display values
+    // ********************************************************************************************
+    // Some fixtures only have a display date, so prefer ISO and fall back to the date line.
     private static DateOnly EventDate(DemoEvent fixture) =>
         fixture.EventDateIso is { } iso
             ? DateOnly.ParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture)
             : DateOnly.ParseExact(fixture.DateLine.Split(' ', 2)[1], "d MMMM yyyy", CultureInfo.InvariantCulture);
 
+    // Accept both prototype time formats, such as 17.00 and 17:00.
     private static TimeOnly ParseTime(string value) =>
         TimeOnly.ParseExact(value.Replace('.', ':'), "H:mm", CultureInfo.InvariantCulture);
 
+    // Use the offset for the event date so rebased dates follow the event's time zone and daylight saving.
     private static DateTimeOffset AtLocalTime(DateOnly day, TimeOnly time, TimeZoneInfo zone)
     {
         var local = day.ToDateTime(time);
@@ -249,6 +296,9 @@ internal static class DemoDataSeeder
 
     private static string? EmptyToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
+    // ********************************************************************************************
+    // Fixture shapes and intermediate signup slots
+    // ********************************************************************************************
     private sealed record DemoContact(string Id, string Name);
     private sealed record DemoTag(string Text, string Tone);
     private sealed record DemoSlot(AssigneeType Type, string? UserId = null, string? Label = null);

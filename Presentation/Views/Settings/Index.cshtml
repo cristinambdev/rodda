@@ -349,6 +349,10 @@
 
     <section class="settings-section settings-section-danger" aria-labelledby="settings-danger-heading">
         <h2 class="visually-hidden" id="settings-danger-heading">Danger zone</h2>
+        @if (TempData["DeleteAccountError"] is string deleteAccountError)
+        {
+            <p role="alert">@deleteAccountError</p>
+        }
         <button type="button" class="settings-delete-account-btn" data-open-delete-account-dialog>
             <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
             DELETE ACCOUNT
@@ -356,7 +360,8 @@
     </section>
 </div>
 
-<dialog id="settings-delete-account-dialog" class="settings-delete-account-dialogue">
+<dialog id="settings-delete-account-dialog" class="settings-delete-account-dialogue"
+        aria-labelledby="settings-delete-account-heading" aria-describedby="settings-delete-account-description">
     <div class="settings-delete-account-dialogue-panel card">
         <div class="settings-delete-account-dialogue-body">
             <button type="button" class="settings-delete-account-dialogue-close" data-settings-delete-account-close aria-label="Close">
@@ -365,13 +370,15 @@
             <span class="settings-delete-account-dialogue-icon" aria-hidden="true">
                 <i class="fa-regular fa-trash-can"></i>
             </span>
-            <h3 class="settings-delete-account-dialogue-heading">Are you sure you want to delete your account?</h3>
-            <p class="settings-delete-account-dialogue-text">This action cannot be undone.</p>
-            <div class="settings-delete-account-dialogue-actions">
-                <button type="button" class="settings-delete-account-confirm-btn" data-settings-delete-confirm>
+            <h3 class="settings-delete-account-dialogue-heading" id="settings-delete-account-heading">Are you sure you want to delete your account?</h3>
+            <p class="settings-delete-account-dialogue-text" id="settings-delete-account-description">
+                Your account and the events you created will be permanently deleted. Messages in other events will remain without your name.
+            </p>
+            <form method="post" asp-action="DeleteAccount" class="settings-delete-account-dialogue-actions">
+                <button type="submit" class="settings-delete-account-confirm-btn">
                     DELETE ACCOUNT
                 </button>
-            </div>
+            </form>
         </div>
     </div>
 </dialog>
