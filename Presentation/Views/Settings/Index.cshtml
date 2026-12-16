@@ -35,7 +35,8 @@
                     class="settings-profile-avatar-image"
                     alt=""
                     decoding="async"
-                    @(hasAvatar ? $"src=\"{Model.ProfileImageUrl}\"" : "hidden")
+                    src="@(hasAvatar ? Model.ProfileImageUrl : null)"
+                    hidden="@(!hasAvatar)"
                 />
                 <span class="settings-profile-avatar-placeholder" id="settings-avatar-placeholder" aria-hidden="true" @(hasAvatar ? "hidden" : null)>
                     <i class="fa-solid fa-circle-user"></i>
