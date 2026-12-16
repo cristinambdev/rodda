@@ -16,6 +16,7 @@ public interface IEventService
     Task<EventResult<IEnumerable<Event>>> GetEventsForUserAsync(string userId);
     Task<EventResult<IEnumerable<Event>>> GetManagedEventsForUserAsync(string userId);
     Task<EventResult<Event>> GetEventForUserAsync(string userId, string id);
+    Task<ServiceResult> VerifyEventEditAccessAsync(string userId, string slugOrId);
     Task<EventResult> UpdateEventAsync(string userId, string eventId, UpdateEventFormData formData);
     Task<EventResult> UpdateEventSettingsAsync(string userId, string eventId, bool allowGuestBringItems, bool allowGuestTasks);
     Task<EventResult> DeleteEventAsync(string userId, string id);
@@ -196,27 +197,20 @@ public class EventService(
     }
 
     // **************************************************************************************************************************
+    // Let callers check edit access before writing a replacement cover to storage.
+    public async Task<ServiceResult> VerifyEventEditAccessAsync(string userId, string slugOrId)
+        => await GetEventForEditAsync(userId, slugOrId, trackChanges: false);
+
+    // **************************************************************************************************************************
     // UPDATE
     public async Task<EventResult> UpdateEventAsync(string userId, string slugOrId, UpdateEventFormData formData)
     {
         if (formData == null)
             return new EventResult { Succeeded = false, StatusCode = 400, ErrorMessage = "Not all required fields are supplied" };
 
-        var eventId = await ResolveEventIdAsync(slugOrId);
-        if (eventId == null)
-            return new EventResult { Succeeded = false, StatusCode = 404, ErrorMessage = "Event not found." };
-
-        var fetchResponse = await _eventRepository.GetEntityAsync(
-            e => e.Id == eventId,
-            includes: [x => x.Roles]);
-
-        var eventEntity = fetchResponse.Result;
-        if (!fetchResponse.Succeeded || eventEntity == null)
-            return new EventResult { Succeeded = false, StatusCode = 404, ErrorMessage = "Event not found." };
-
-        var userRole = eventEntity.Roles.FirstOrDefault(r => r.UserId == userId);
-        if (userRole == null || (userRole.Role != EventRoleType.Owner && userRole.Role != EventRoleType.CoOwner))
-            return new EventResult { Succeeded = false, StatusCode = 403, ErrorMessage = "You do not have permission to edit this event." };
+        var fetchResponse = await GetEventForEditAsync(userId, slugOrId);
+        if (!fetchResponse.Succeeded || fetchResponse.Result is not { } eventEntity)
+            return new EventResult { Succeeded = false, StatusCode = fetchResponse.StatusCode, ErrorMessage = fetchResponse.ErrorMessage };
 
         formData.MapOnto(eventEntity);
         eventEntity.Slug = await EventSlugHelper.AssignUniqueSlugAsync(
@@ -229,6 +223,30 @@ public class EventService(
         return updateResponse.Succeeded
             ? new EventResult { Succeeded = true, StatusCode = 200, EventId = eventEntity.Id, EventSlug = eventEntity.Slug }
             : new EventResult { Succeeded = false, StatusCode = 500, ErrorMessage = updateResponse.ErrorMessage };
+    }
+
+    // **************************************************************************************************************************
+    private async Task<EventResult<EventEntity>> GetEventForEditAsync(string userId, string slugOrId, bool trackChanges = true)
+    {
+        var eventId = await ResolveEventIdAsync(slugOrId);
+        if (eventId == null)
+            return new EventResult<EventEntity> { Succeeded = false, StatusCode = 404, ErrorMessage = "Event not found." };
+
+        var fetchResponse = await _eventRepository.GetEntityAsync(
+            e => e.Id == eventId,
+            includes: [x => x.Roles],
+            // The final update must reload roles if they changed during a cover upload.
+            includeChains: trackChanges ? null : [query => query.AsNoTracking()]);
+
+        var eventEntity = fetchResponse.Result;
+        if (!fetchResponse.Succeeded || eventEntity == null)
+            return new EventResult<EventEntity> { Succeeded = false, StatusCode = 404, ErrorMessage = "Event not found." };
+
+        var userRole = eventEntity.Roles.FirstOrDefault(r => r.UserId == userId);
+        if (userRole == null || (userRole.Role != EventRoleType.Owner && userRole.Role != EventRoleType.CoOwner))
+            return new EventResult<EventEntity> { Succeeded = false, StatusCode = 403, ErrorMessage = "You do not have permission to edit this event." };
+
+        return new EventResult<EventEntity> { Succeeded = true, StatusCode = 200, Result = eventEntity };
     }
 
     // **************************************************************************************************************************

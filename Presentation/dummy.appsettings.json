@@ -14,5 +14,10 @@
       "ClientId": "",
       "ClientSecret": ""
     }
+  },
+  "Cloudinary": {
+    "CloudName": "",
+    "ApiKey": "",
+    "ApiSecret": ""
   }
 }

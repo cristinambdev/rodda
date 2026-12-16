@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Rewrite;
 using Microsoft.EntityFrameworkCore;
 using Presentation.DemoData;
+using Presentation.Services;
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
@@ -86,6 +87,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IEventItemService, EventItemService>();
 builder.Services.AddScoped<IEventTaskService, EventTaskService>();
+builder.Services.AddSingleton<ImageStorageService>();
 
 var app = builder.Build();
 

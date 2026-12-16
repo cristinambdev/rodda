@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Presentation.Extensions;
 using Presentation.Helpers;
 using Presentation.Models;
+using Presentation.Services;
 using System.Text.Json;
 
 
@@ -16,13 +17,13 @@ namespace Presentation.Controllers;
 
 [Authorize]
 
-public class EventsController( IEventService eventService, IEventItemService eventItemService, IEventTaskService eventTaskService, IEventAccessService eventAccessService, IWebHostEnvironment webHostEnvironment) : Controller
+public class EventsController( IEventService eventService, IEventItemService eventItemService, IEventTaskService eventTaskService, IEventAccessService eventAccessService, ImageStorageService imageStorage) : Controller
 {
     private readonly IEventService _eventService = eventService;
     private readonly IEventItemService _eventItemService = eventItemService;
     private readonly IEventTaskService _eventTaskService = eventTaskService;
     private readonly IEventAccessService _eventAccessService = eventAccessService;
-    private readonly IWebHostEnvironment _webHostEnvironment = webHostEnvironment;
+    private readonly ImageStorageService _imageStorage = imageStorage;
 
     // **************************************************************************************************************************
     [HttpGet]
@@ -112,19 +113,15 @@ public class EventsController( IEventService eventService, IEventItemService eve
         ModelState.Remove(nameof(model.JoinButton));
         ModelState.Remove(nameof(model.ChatEnabled));
 
-        if (cover is { Length: > 0 })
-        {
-            var coverUrl = await ImageUploadHelper.UploadImageAsync(cover, "events", _webHostEnvironment);
-            if (coverUrl != null)
-                model.CoverImageUrl = coverUrl;
-        }
-
         if (!ModelState.IsValid)
             return View("CreateNewEvent", model);
 
         var userId = User.GetUserId();
         if (userId == null)
             return Unauthorized();
+
+        if (cover is { Length: > 0 } && !await TryUploadEventCoverAsync(model, cover))
+            return View("CreateNewEvent", model);
 
         var result = await _eventService.CreateEventAsync(userId, model.ToAddFormData());
         if (!result.Succeeded)
@@ -187,14 +184,16 @@ public class EventsController( IEventService eventService, IEventItemService eve
         ModelState.Remove(nameof(model.JoinButton));
         ModelState.Remove(nameof(model.ChatEnabled));
 
-        if (cover is { Length: > 0 })
-        {
-            var coverUrl = await ImageUploadHelper.UploadImageAsync(cover, "events", _webHostEnvironment);
-            if (coverUrl != null)
-                model.CoverImageUrl = coverUrl;
-        }
-
         model.EventId = id;
+
+        if (ModelState.IsValid && cover is { Length: > 0 })
+        {
+            var access = await _eventService.VerifyEventEditAccessAsync(userId, id);
+            if (!access.Succeeded)
+                ModelState.AddModelError(string.Empty, access.ErrorMessage ?? "You cannot edit this event.");
+            else
+                await TryUploadEventCoverAsync(model, cover);
+        }
 
         if (!ModelState.IsValid)
         {
@@ -211,6 +210,21 @@ public class EventsController( IEventService eventService, IEventItemService eve
         }
 
         return RedirectToAction(nameof(EventDetails), new { id = result.EventId!.DetailsSegment(result.EventSlug) });
+    }
+
+    // **************************************************************************************************************************
+    private async Task<bool> TryUploadEventCoverAsync(AddEventViewModel model, IFormFile cover)
+    {
+        var coverUrl = await _imageStorage.UploadEventCoverAsync(cover);
+        if (coverUrl is null)
+        {
+            ModelState.AddModelError(nameof(model.CoverImageUrl), "Could not save the event cover. Please try again.");
+            return false;
+        }
+
+        model.CoverImageUrl = coverUrl;
+        ModelState.Remove(nameof(model.CoverImageUrl));
+        return true;
     }
 
     // **************************************************************************************************************************

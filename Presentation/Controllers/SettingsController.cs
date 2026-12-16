@@ -4,17 +4,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.Extensions;
-using Presentation.Helpers;
 using Presentation.Models;
+using Presentation.Services;
 
 namespace Presentation.Controllers;
 
 [Authorize]
-public class SettingsController( IUserService userService, SignInManager<Data.Entities.UserEntity> signInManager, IWebHostEnvironment webHostEnvironment) : Controller
+public class SettingsController( IUserService userService, SignInManager<Data.Entities.UserEntity> signInManager, ImageStorageService imageStorage) : Controller
 {
     private readonly IUserService _userService = userService;
     private readonly SignInManager<Data.Entities.UserEntity> _signInManager = signInManager;
-    private readonly IWebHostEnvironment _webHostEnvironment = webHostEnvironment;
+    private readonly ImageStorageService _imageStorage = imageStorage;
 
     // **************************************************************************************************************************
     [HttpGet]
@@ -56,7 +56,7 @@ public class SettingsController( IUserService userService, SignInManager<Data.En
             if (!avatar.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
                 return BadRequest(new { succeeded = false, errorMessage = "Please choose an image file." });
 
-            profileImageUrl = await ImageUploadHelper.UploadImageAsync(avatar, "profiles", _webHostEnvironment);
+            profileImageUrl = await _imageStorage.UploadAvatarAsync(avatar);
             if (profileImageUrl == null)
                 return StatusCode(500, new { succeeded = false, errorMessage = "Could not save profile picture." });
         }
